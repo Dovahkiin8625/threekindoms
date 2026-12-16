@@ -15,7 +15,7 @@ import { labelK } from './labelsize.js';
 import { NONE, cityName, factionName } from './core/game.js';
 import { zh } from './lang.js'; // 繁體: text shown through CSS attr() is not reached by lang.js's patches
 
-const DIR = 'assets/ai/sandtable/flat';
+const DIR = 'assets/ai/sandtable/flat25d';
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'], seasonOf = (m) => Math.floor(m / 3);
 const FADE = 2.5; // seconds, with the UI's colours (ui.css .season-turning)
 const Z_MAX = PHONE ? 4 : 2; // the zoom runs from the whole board (1) to this; a phone's screen is small, so it may go nearer

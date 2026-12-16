@@ -241,7 +241,7 @@ const PIN_FLAT = new URLSearchParams(location.search).has('flat');
 const strategy = await createStrategyShell({
   // A city picked on the map with the mouse (its model or its tag) comes out from under the HUD (D53).
   ctx: { data: D, renderer, hudTop: strategyHudTop, onCity: (cid) => { onCity(cid); if (cid != null && sel === cid) keepClear(cid); }, onSeason: seasonUi },
-  start: PIN_FLAT || savedQuality() === 'low' ? 'flat' : '3d', fallback3d: !PIN_FLAT,
+  start: 'flat', fallback3d: true,
   flat: createStrategyFlat,
   // At boot, no sand table means the procedural board as ever; a map already up stays rather than give way to that.
   // Mid-game the download may come in at any time, but the build is one long task: it waits for a map with nothing running on it, or it would freeze a war or a 白兵.
