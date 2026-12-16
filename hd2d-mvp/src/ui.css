@@ -405,6 +405,47 @@ body:not([data-input=pad]) .mappick .keep-in kbd { display: none; }
 .modal h3 { font: 26px var(--brush); letter-spacing: 3px; margin-bottom: 10px; color: #fff3d6; }
 .modal .row { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
 .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+/* 武将工房（src/app.js customScreen）：名册、造将、换形象三页，各占一整屏 */
+.co-page { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px clamp(14px, 3vw, 42px) 14px; background: radial-gradient(120% 90% at 50% 0%, #241a10f2, #0b0906fa 70%), #0b0906; color: #efe3c8; }
+.co-head { display: flex; align-items: center; gap: 14px; }
+.co-head h2 { margin: 0; font: 26px var(--brush); letter-spacing: 3px; color: #fff3d6; }
+.co-head-act { margin-left: auto; display: flex; gap: 8px; }
+.co-body { flex: 1; min-height: 0; display: flex; gap: 18px; }
+.co-body-list { flex-direction: column; }
+.co-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.co-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 3px; background: #0006; }
+.co-mini { width: 44px; height: 58px; object-fit: cover; border: 1px solid var(--rule); }
+.co-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.co-who small { color: var(--dim); font-size: 13px; }
+.co-act { display: flex; gap: 8px; }
+.co-blank { margin: 6px 0; color: var(--dim); }
+.co-art { flex: 0 0 min(32vw, 320px); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--rule); border-radius: 4px; background: #00000055; cursor: pointer; }
+.co-art img { width: 100%; min-height: 0; flex: 1; object-fit: contain; }
+.co-art:hover { border-color: var(--gold); }
+.co-art-hint { font-size: 13px; color: var(--gold); }
+.co-fields { flex: 1; min-width: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 20px; align-content: start; }
+.co-field { display: flex; align-items: center; gap: 10px; }
+.co-field > span { min-width: 4.5em; color: var(--dim); font-size: 14px; }
+.co-num, .co-name, .co-select { font: inherit; font-size: 15px; background: #0006; color: inherit; border: 1px solid var(--rule); border-radius: 3px; padding: 4px 6px; }
+.co-name, .co-select { flex: 1; min-width: 0; }
+.co-num { width: 6em; }
+.co-num:focus, .co-name:focus, .co-select:focus { outline: none; border-color: var(--gold); }
+.co-tabs { display: flex; gap: 8px; flex: 0 0 auto; }
+.co-body-art { flex-direction: column; }
+.co-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-auto-rows: max-content; gap: 8px; align-content: start; }
+.co-thumb { padding: 0; border: 1px solid var(--rule); border-radius: 3px; background: #0006; overflow: hidden; cursor: pointer; }
+.co-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+.co-thumb small { display: block; padding: 2px 4px; font-size: 12px; color: var(--dim); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co-thumb.on { border-color: var(--gold); box-shadow: 0 0 0 2px #d8a05066; }
+.co-thumb.on small { color: var(--gold); }
+.co-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.co-foot .hint.count:first-child { margin-right: auto; }
+.co-page .hint.err { color: #ff9b8a; min-height: 1.2em; margin: 0; }
+body.phone .co-art { flex-basis: 26vw; }
+body.phone .co-fields { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+body.phone .co-field > span { min-width: 3.2em; font-size: 13px; }
+body.phone .co-page { padding: 8px 10px 10px; gap: 8px; }
+body.phone .co-head h2 { font-size: 20px; }
 .slots { display: flex; flex-direction: column; gap: 6px; min-width: min(460px, 86vw); }
 /* Keep 取消 visible when the ninth (quick) record makes the list taller than a small window. */
 .modal.h-slots { display: flex; flex-direction: column; overflow: hidden; }

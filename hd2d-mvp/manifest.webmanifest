@@ -1,0 +1,17 @@
+{
+  "name": "三国 HD-2D",
+  "short_name": "三国HD-2D",
+  "description": "回合制三国战略游戏的 HD-2D 重制：像素角色立在 3D 地形上。",
+  "lang": "zh-Hans",
+  "start_url": "./index.html?mute",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

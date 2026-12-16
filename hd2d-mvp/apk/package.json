@@ -1,0 +1,18 @@
+{
+  "name": "threekindoms-apk",
+  "version": "0.4.9",
+  "private": true,
+  "description": "三国 HD-2D 的安卓外壳：Capacitor 把 apk/app 里的网页装进 WebView",
+  "scripts": {
+    "snapshot": "node snapshot.mjs",
+    "sync": "node snapshot.mjs && cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

@@ -1,0 +1,960 @@
+{
+ "batches": [
+  {
+   "id": "wm",
+   "label": "① 工笔重彩"
+  },
+  {
+   "id": "wm2",
+   "label": "② 柔光贴身"
+  },
+  {
+   "id": "wm3",
+   "label": "③ 清雅半写实"
+  },
+  {
+   "id": "wm4",
+   "label": "④ 明艳丰润（参照 wm2 貂蝉）"
+  }
+ ],
+ "items": [
+  {
+   "file": "wm_bulianshi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_bulianshi_00001_.png",
+   "thumb": "/thumbs/wm_bulianshi_00001_.webp",
+   "id": 918,
+   "key": "bulianshi",
+   "name": "步练师",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_caiwenji_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_caiwenji_00001_.png",
+   "thumb": "/thumbs/wm_caiwenji_00001_.webp",
+   "id": 911,
+   "key": "caiwenji",
+   "name": "蔡文姬",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_daqiao_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_daqiao_00001_.png",
+   "thumb": "/thumbs/wm_daqiao_00001_.webp",
+   "id": 908,
+   "key": "daqiao",
+   "name": "大乔",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_diaochan_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_diaochan_00001_.png",
+   "thumb": "/thumbs/wm_diaochan_00001_.webp",
+   "id": 905,
+   "key": "diaochan",
+   "name": "貂蝉",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_guanyinping_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_guanyinping_00001_.png",
+   "thumb": "/thumbs/wm_guanyinping_00001_.webp",
+   "id": 916,
+   "key": "guanyinping",
+   "name": "关银屏",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_huangyueying_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_huangyueying_00001_.png",
+   "thumb": "/thumbs/wm_huangyueying_00001_.webp",
+   "id": 910,
+   "key": "huangyueying",
+   "name": "黄月英",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_lvlingqi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_lvlingqi_00001_.png",
+   "thumb": "/thumbs/wm_lvlingqi_00001_.webp",
+   "id": 919,
+   "key": "lvlingqi",
+   "name": "吕玲绮",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_mayunlu_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_mayunlu_00001_.png",
+   "thumb": "/thumbs/wm_mayunlu_00001_.webp",
+   "id": 915,
+   "key": "mayunlu",
+   "name": "马云騄",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_sunshangxiang_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_sunshangxiang_00001_.png",
+   "thumb": "/thumbs/wm_sunshangxiang_00001_.webp",
+   "id": 906,
+   "key": "sunshangxiang",
+   "name": "孙尚香",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_wangyi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_wangyi_00001_.png",
+   "thumb": "/thumbs/wm_wangyi_00001_.webp",
+   "id": 917,
+   "key": "wangyi",
+   "name": "王异",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_wuguotai_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_wuguotai_00001_.png",
+   "thumb": "/thumbs/wm_wuguotai_00001_.webp",
+   "id": 913,
+   "key": "wuguotai",
+   "name": "吴国太",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_xiaoqiao_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_xiaoqiao_00001_.png",
+   "thumb": "/thumbs/wm_xiaoqiao_00001_.webp",
+   "id": 909,
+   "key": "xiaoqiao",
+   "name": "小乔",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_zhangchunhua_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_zhangchunhua_00001_.png",
+   "thumb": "/thumbs/wm_zhangchunhua_00001_.webp",
+   "id": 920,
+   "key": "zhangchunhua",
+   "name": "张春华",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_zhenji_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_zhenji_00001_.png",
+   "thumb": "/thumbs/wm_zhenji_00001_.webp",
+   "id": 907,
+   "key": "zhenji",
+   "name": "甄姬",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_zhurong_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_zhurong_00001_.png",
+   "thumb": "/thumbs/wm_zhurong_00001_.webp",
+   "id": 912,
+   "key": "zhurong",
+   "name": "祝融",
+   "batch": "wm"
+  },
+  {
+   "file": "wm_zoushi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm_zoushi_00001_.png",
+   "thumb": "/thumbs/wm_zoushi_00001_.webp",
+   "id": 914,
+   "key": "zoushi",
+   "name": "邹氏",
+   "batch": "wm"
+  },
+  {
+   "file": "wm2_diaochan_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm2_diaochan_00001_.png",
+   "thumb": "/thumbs/wm2_diaochan_00001_.webp",
+   "id": 905,
+   "key": "diaochan",
+   "name": "貂蝉",
+   "batch": "wm2"
+  },
+  {
+   "file": "wm2_sunshangxiang_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm2_sunshangxiang_00001_.png",
+   "thumb": "/thumbs/wm2_sunshangxiang_00001_.webp",
+   "id": 906,
+   "key": "sunshangxiang",
+   "name": "孙尚香",
+   "batch": "wm2"
+  },
+  {
+   "file": "wm2_zhenji_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm2_zhenji_00001_.png",
+   "thumb": "/thumbs/wm2_zhenji_00001_.webp",
+   "id": 907,
+   "key": "zhenji",
+   "name": "甄姬",
+   "batch": "wm2"
+  },
+  {
+   "file": "wm3_baosanniang_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_baosanniang_00001_.png",
+   "thumb": "/thumbs/wm3_baosanniang_00001_.webp",
+   "id": 922,
+   "key": "baosanniang",
+   "name": "鲍三娘",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_bianfuren_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_bianfuren_00001_.png",
+   "thumb": "/thumbs/wm3_bianfuren_00001_.webp",
+   "id": 927,
+   "key": "bianfuren",
+   "name": "卞夫人",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_bulianshi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_bulianshi_00001_.png",
+   "thumb": "/thumbs/wm3_bulianshi_00001_.webp",
+   "id": 918,
+   "key": "bulianshi",
+   "name": "步练师",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_caiwenji_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_caiwenji_00001_.png",
+   "thumb": "/thumbs/wm3_caiwenji_00001_.webp",
+   "id": 911,
+   "key": "caiwenji",
+   "name": "蔡文姬",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_caohua_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_caohua_00001_.png",
+   "thumb": "/thumbs/wm3_caohua_00001_.webp",
+   "id": 941,
+   "key": "caohua",
+   "name": "曹华",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_caojie_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_caojie_00001_.png",
+   "thumb": "/thumbs/wm3_caojie_00001_.webp",
+   "id": 935,
+   "key": "caojie",
+   "name": "曹节",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_caoxian_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_caoxian_00001_.png",
+   "thumb": "/thumbs/wm3_caoxian_00001_.webp",
+   "id": 942,
+   "key": "caoxian",
+   "name": "曹宪",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_daqiao_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_daqiao_00001_.png",
+   "thumb": "/thumbs/wm3_daqiao_00001_.webp",
+   "id": 908,
+   "key": "daqiao",
+   "name": "大乔",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_diaochan_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_diaochan_00001_.png",
+   "thumb": "/thumbs/wm3_diaochan_00001_.webp",
+   "id": 905,
+   "key": "diaochan",
+   "name": "貂蝉",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_dongbai_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_dongbai_00001_.png",
+   "thumb": "/thumbs/wm3_dongbai_00001_.webp",
+   "id": 931,
+   "key": "dongbai",
+   "name": "董白",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_fanyufeng_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_fanyufeng_00001_.png",
+   "thumb": "/thumbs/wm3_fanyufeng_00001_.webp",
+   "id": 934,
+   "key": "fanyufeng",
+   "name": "樊玉凤",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_fuhuanghou_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_fuhuanghou_00001_.png",
+   "thumb": "/thumbs/wm3_fuhuanghou_00001_.webp",
+   "id": 930,
+   "key": "fuhuanghou",
+   "name": "伏皇后",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_ganfuren_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_ganfuren_00001_.png",
+   "thumb": "/thumbs/wm3_ganfuren_00001_.webp",
+   "id": 928,
+   "key": "ganfuren",
+   "name": "甘夫人",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_guanyinping_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_guanyinping_00001_.png",
+   "thumb": "/thumbs/wm3_guanyinping_00001_.webp",
+   "id": 916,
+   "key": "guanyinping",
+   "name": "关银屏",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_guonvwang_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_guonvwang_00001_.png",
+   "thumb": "/thumbs/wm3_guonvwang_00001_.webp",
+   "id": 926,
+   "key": "guonvwang",
+   "name": "郭女王",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_huaman_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_huaman_00001_.png",
+   "thumb": "/thumbs/wm3_huaman_00001_.webp",
+   "id": 939,
+   "key": "huaman",
+   "name": "花鬘",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_huangyueying_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_huangyueying_00001_.png",
+   "thumb": "/thumbs/wm3_huangyueying_00001_.webp",
+   "id": 910,
+   "key": "huangyueying",
+   "name": "黄月英",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_lvlingqi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_lvlingqi_00001_.png",
+   "thumb": "/thumbs/wm3_lvlingqi_00001_.webp",
+   "id": 919,
+   "key": "lvlingqi",
+   "name": "吕玲绮",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_mayunlu_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_mayunlu_00001_.png",
+   "thumb": "/thumbs/wm3_mayunlu_00001_.webp",
+   "id": 915,
+   "key": "mayunlu",
+   "name": "马云騄",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_mifuren_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_mifuren_00001_.png",
+   "thumb": "/thumbs/wm3_mifuren_00001_.webp",
+   "id": 929,
+   "key": "mifuren",
+   "name": "糜夫人",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_sunluban_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_sunluban_00001_.png",
+   "thumb": "/thumbs/wm3_sunluban_00001_.webp",
+   "id": 923,
+   "key": "sunluban",
+   "name": "孙鲁班",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_sunluyu_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_sunluyu_00001_.png",
+   "thumb": "/thumbs/wm3_sunluyu_00001_.webp",
+   "id": 924,
+   "key": "sunluyu",
+   "name": "孙鲁育",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_sunshangxiang_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_sunshangxiang_00001_.png",
+   "thumb": "/thumbs/wm3_sunshangxiang_00001_.webp",
+   "id": 906,
+   "key": "sunshangxiang",
+   "name": "孙尚香",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_wangyi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_wangyi_00001_.png",
+   "thumb": "/thumbs/wm3_wangyi_00001_.webp",
+   "id": 917,
+   "key": "wangyi",
+   "name": "王异",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_wangyuanji_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_wangyuanji_00001_.png",
+   "thumb": "/thumbs/wm3_wangyuanji_00001_.webp",
+   "id": 921,
+   "key": "wangyuanji",
+   "name": "王元姬",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_wuguotai_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_wuguotai_00001_.png",
+   "thumb": "/thumbs/wm3_wuguotai_00001_.webp",
+   "id": 913,
+   "key": "wuguotai",
+   "name": "吴国太",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_xiahoushi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_xiahoushi_00001_.png",
+   "thumb": "/thumbs/wm3_xiahoushi_00001_.webp",
+   "id": 933,
+   "key": "xiahoushi",
+   "name": "夏侯氏",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_xiaoqiao_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_xiaoqiao_00001_.png",
+   "thumb": "/thumbs/wm3_xiaoqiao_00001_.webp",
+   "id": 909,
+   "key": "xiaoqiao",
+   "name": "小乔",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_xinxianying_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_xinxianying_00001_.png",
+   "thumb": "/thumbs/wm3_xinxianying_00001_.webp",
+   "id": 925,
+   "key": "xinxianying",
+   "name": "辛宪英",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_xushi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_xushi_00001_.png",
+   "thumb": "/thumbs/wm3_xushi_00001_.webp",
+   "id": 937,
+   "key": "xushi",
+   "name": "徐氏",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_xushi_b_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_xushi_b_00001_.png",
+   "thumb": "/thumbs/wm3_xushi_b_00001_.webp",
+   "id": 937,
+   "key": "xushi",
+   "name": "徐氏",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_zhangchunhua_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_zhangchunhua_00001_.png",
+   "thumb": "/thumbs/wm3_zhangchunhua_00001_.webp",
+   "id": 920,
+   "key": "zhangchunhua",
+   "name": "张春华",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_zhangqiying_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_zhangqiying_00001_.png",
+   "thumb": "/thumbs/wm3_zhangqiying_00001_.webp",
+   "id": 940,
+   "key": "zhangqiying",
+   "name": "张琪瑛",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_zhangxingcai_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_zhangxingcai_00001_.png",
+   "thumb": "/thumbs/wm3_zhangxingcai_00001_.webp",
+   "id": 932,
+   "key": "zhangxingcai",
+   "name": "张星彩",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_zhaoe_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_zhaoe_00001_.png",
+   "thumb": "/thumbs/wm3_zhaoe_00001_.webp",
+   "id": 936,
+   "key": "zhaoe",
+   "name": "赵娥",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_zhenji_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_zhenji_00001_.png",
+   "thumb": "/thumbs/wm3_zhenji_00001_.webp",
+   "id": 907,
+   "key": "zhenji",
+   "name": "甄姬",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_zhugeguo_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_zhugeguo_00001_.png",
+   "thumb": "/thumbs/wm3_zhugeguo_00001_.webp",
+   "id": 938,
+   "key": "zhugeguo",
+   "name": "诸葛果",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_zhurong_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_zhurong_00001_.png",
+   "thumb": "/thumbs/wm3_zhurong_00001_.webp",
+   "id": 912,
+   "key": "zhurong",
+   "name": "祝融",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm3_zoushi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm3_zoushi_00001_.png",
+   "thumb": "/thumbs/wm3_zoushi_00001_.webp",
+   "id": 914,
+   "key": "zoushi",
+   "name": "邹氏",
+   "batch": "wm3"
+  },
+  {
+   "file": "wm4_baosanniang_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_baosanniang_00001_.png",
+   "thumb": "/thumbs/wm4_baosanniang_00001_.webp",
+   "id": 922,
+   "key": "baosanniang",
+   "name": "鲍三娘",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_bianfuren_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_bianfuren_00001_.png",
+   "thumb": "/thumbs/wm4_bianfuren_00001_.webp",
+   "id": 927,
+   "key": "bianfuren",
+   "name": "卞夫人",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_bulianshi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_bulianshi_00001_.png",
+   "thumb": "/thumbs/wm4_bulianshi_00001_.webp",
+   "id": 918,
+   "key": "bulianshi",
+   "name": "步练师",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_caiwenji_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_caiwenji_00001_.png",
+   "thumb": "/thumbs/wm4_caiwenji_00001_.webp",
+   "id": 911,
+   "key": "caiwenji",
+   "name": "蔡文姬",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_caohua_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_caohua_00001_.png",
+   "thumb": "/thumbs/wm4_caohua_00001_.webp",
+   "id": 941,
+   "key": "caohua",
+   "name": "曹华",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_caojie_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_caojie_00001_.png",
+   "thumb": "/thumbs/wm4_caojie_00001_.webp",
+   "id": 935,
+   "key": "caojie",
+   "name": "曹节",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_caoxian_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_caoxian_00001_.png",
+   "thumb": "/thumbs/wm4_caoxian_00001_.webp",
+   "id": 942,
+   "key": "caoxian",
+   "name": "曹宪",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_daqiao_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_daqiao_00001_.png",
+   "thumb": "/thumbs/wm4_daqiao_00001_.webp",
+   "id": 908,
+   "key": "daqiao",
+   "name": "大乔",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_diaochan_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_diaochan_00001_.png",
+   "thumb": "/thumbs/wm4_diaochan_00001_.webp",
+   "id": 905,
+   "key": "diaochan",
+   "name": "貂蝉",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_dongbai_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_dongbai_00001_.png",
+   "thumb": "/thumbs/wm4_dongbai_00001_.webp",
+   "id": 931,
+   "key": "dongbai",
+   "name": "董白",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_fanyufeng_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_fanyufeng_00001_.png",
+   "thumb": "/thumbs/wm4_fanyufeng_00001_.webp",
+   "id": 934,
+   "key": "fanyufeng",
+   "name": "樊玉凤",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_fuhuanghou_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_fuhuanghou_00001_.png",
+   "thumb": "/thumbs/wm4_fuhuanghou_00001_.webp",
+   "id": 930,
+   "key": "fuhuanghou",
+   "name": "伏皇后",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_ganfuren_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_ganfuren_00001_.png",
+   "thumb": "/thumbs/wm4_ganfuren_00001_.webp",
+   "id": 928,
+   "key": "ganfuren",
+   "name": "甘夫人",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_guanyinping_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_guanyinping_00001_.png",
+   "thumb": "/thumbs/wm4_guanyinping_00001_.webp",
+   "id": 916,
+   "key": "guanyinping",
+   "name": "关银屏",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_guonvwang_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_guonvwang_00001_.png",
+   "thumb": "/thumbs/wm4_guonvwang_00001_.webp",
+   "id": 926,
+   "key": "guonvwang",
+   "name": "郭女王",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_huaman_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_huaman_00001_.png",
+   "thumb": "/thumbs/wm4_huaman_00001_.webp",
+   "id": 939,
+   "key": "huaman",
+   "name": "花鬘",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_huangyueying_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_huangyueying_00001_.png",
+   "thumb": "/thumbs/wm4_huangyueying_00001_.webp",
+   "id": 910,
+   "key": "huangyueying",
+   "name": "黄月英",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_lvlingqi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_lvlingqi_00001_.png",
+   "thumb": "/thumbs/wm4_lvlingqi_00001_.webp",
+   "id": 919,
+   "key": "lvlingqi",
+   "name": "吕玲绮",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_mayunlu_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_mayunlu_00001_.png",
+   "thumb": "/thumbs/wm4_mayunlu_00001_.webp",
+   "id": 915,
+   "key": "mayunlu",
+   "name": "马云騄",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_mifuren_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_mifuren_00001_.png",
+   "thumb": "/thumbs/wm4_mifuren_00001_.webp",
+   "id": 929,
+   "key": "mifuren",
+   "name": "糜夫人",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_sunluban_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_sunluban_00001_.png",
+   "thumb": "/thumbs/wm4_sunluban_00001_.webp",
+   "id": 923,
+   "key": "sunluban",
+   "name": "孙鲁班",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_sunluyu_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_sunluyu_00001_.png",
+   "thumb": "/thumbs/wm4_sunluyu_00001_.webp",
+   "id": 924,
+   "key": "sunluyu",
+   "name": "孙鲁育",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_sunshangxiang_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_sunshangxiang_00001_.png",
+   "thumb": "/thumbs/wm4_sunshangxiang_00001_.webp",
+   "id": 906,
+   "key": "sunshangxiang",
+   "name": "孙尚香",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_wangyi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_wangyi_00001_.png",
+   "thumb": "/thumbs/wm4_wangyi_00001_.webp",
+   "id": 917,
+   "key": "wangyi",
+   "name": "王异",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_wangyuanji_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_wangyuanji_00001_.png",
+   "thumb": "/thumbs/wm4_wangyuanji_00001_.webp",
+   "id": 921,
+   "key": "wangyuanji",
+   "name": "王元姬",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_wuguotai_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_wuguotai_00001_.png",
+   "thumb": "/thumbs/wm4_wuguotai_00001_.webp",
+   "id": 913,
+   "key": "wuguotai",
+   "name": "吴国太",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_xiahoushi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_xiahoushi_00001_.png",
+   "thumb": "/thumbs/wm4_xiahoushi_00001_.webp",
+   "id": 933,
+   "key": "xiahoushi",
+   "name": "夏侯氏",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_xiaoqiao_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_xiaoqiao_00001_.png",
+   "thumb": "/thumbs/wm4_xiaoqiao_00001_.webp",
+   "id": 909,
+   "key": "xiaoqiao",
+   "name": "小乔",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_xinxianying_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_xinxianying_00001_.png",
+   "thumb": "/thumbs/wm4_xinxianying_00001_.webp",
+   "id": 925,
+   "key": "xinxianying",
+   "name": "辛宪英",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_xushi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_xushi_00001_.png",
+   "thumb": "/thumbs/wm4_xushi_00001_.webp",
+   "id": 937,
+   "key": "xushi",
+   "name": "徐氏",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_zhangchunhua_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_zhangchunhua_00001_.png",
+   "thumb": "/thumbs/wm4_zhangchunhua_00001_.webp",
+   "id": 920,
+   "key": "zhangchunhua",
+   "name": "张春华",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_zhangqiying_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_zhangqiying_00001_.png",
+   "thumb": "/thumbs/wm4_zhangqiying_00001_.webp",
+   "id": 940,
+   "key": "zhangqiying",
+   "name": "张琪瑛",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_zhangxingcai_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_zhangxingcai_00001_.png",
+   "thumb": "/thumbs/wm4_zhangxingcai_00001_.webp",
+   "id": 932,
+   "key": "zhangxingcai",
+   "name": "张星彩",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_zhaoe_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_zhaoe_00001_.png",
+   "thumb": "/thumbs/wm4_zhaoe_00001_.webp",
+   "id": 936,
+   "key": "zhaoe",
+   "name": "赵娥",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_zhenji_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_zhenji_00001_.png",
+   "thumb": "/thumbs/wm4_zhenji_00001_.webp",
+   "id": 907,
+   "key": "zhenji",
+   "name": "甄姬",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_zhugeguo_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_zhugeguo_00001_.png",
+   "thumb": "/thumbs/wm4_zhugeguo_00001_.webp",
+   "id": 938,
+   "key": "zhugeguo",
+   "name": "诸葛果",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_zhurong_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_zhurong_00001_.png",
+   "thumb": "/thumbs/wm4_zhurong_00001_.webp",
+   "id": 912,
+   "key": "zhurong",
+   "name": "祝融",
+   "batch": "wm4"
+  },
+  {
+   "file": "wm4_zoushi_00001_.png",
+   "url": "/assets/ai/portraits/raw/wm4_zoushi_00001_.png",
+   "thumb": "/thumbs/wm4_zoushi_00001_.webp",
+   "id": 914,
+   "key": "zoushi",
+   "name": "邹氏",
+   "batch": "wm4"
+  }
+ ],
+ "extras": [
+  {
+   "art": 901,
+   "name": "内置 1",
+   "url": "/assets/ai/portraits/raw/moss_f1_00001_.png",
+   "thumb": "/thumbs/moss_f1_00001_.webp"
+  },
+  {
+   "art": 902,
+   "name": "内置 2",
+   "url": "/assets/ai/portraits/raw/moss_f2_00001_.png",
+   "thumb": "/thumbs/moss_f2_00001_.webp"
+  },
+  {
+   "art": 903,
+   "name": "内置 3",
+   "url": "/assets/ai/portraits/raw/moss_f3_00001_.png",
+   "thumb": "/thumbs/moss_f3_00001_.webp"
+  },
+  {
+   "art": 904,
+   "name": "内置 4",
+   "url": "/assets/ai/portraits/raw/moss_f4_00001_.png",
+   "thumb": "/thumbs/moss_f4_00001_.webp"
+  }
+ ],
+ "current": {
+  "extras": [
+   901,
+   902,
+   903,
+   904
+  ],
+  "picks": {
+   "905": "wm3",
+   "906": "wm3",
+   "907": "wm3",
+   "908": "wm3",
+   "909": "wm3",
+   "910": "wm3",
+   "911": "wm3",
+   "912": "wm3",
+   "913": "wm3",
+   "914": "wm3",
+   "915": "wm3",
+   "916": "wm3",
+   "917": "wm3",
+   "918": "wm3",
+   "919": "wm3",
+   "920": "wm3",
+   "921": "wm3",
+   "922": "wm3",
+   "923": "wm3",
+   "924": "wm3",
+   "925": "wm3",
+   "926": "wm3",
+   "927": "wm3",
+   "928": "wm3",
+   "929": "wm3",
+   "930": "wm3",
+   "931": "wm3",
+   "932": "wm3",
+   "933": "wm3",
+   "934": "wm3",
+   "935": "wm3",
+   "936": "wm3",
+   "937": "wm3",
+   "938": "wm3",
+   "939": "wm3",
+   "940": "wm3",
+   "941": "wm3",
+   "942": "wm3"
+  }
+ }
+}

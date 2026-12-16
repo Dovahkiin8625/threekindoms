@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>立绘审核 · 平铺选用</title>
+<style>
+  :root { --bg:#0d0b08; --fg:#e8dfd0; --dim:#8d8272; --rule:#332b20; --gold:#d8a050; --ok:#7bbf6a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif; }
+  header { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+           padding:10px 16px; background:#0d0b08f5; border-bottom:1px solid var(--rule); }
+  h1 { margin:0; font-size:16px; letter-spacing:1px; color:var(--gold); font-weight:600; }
+  .grow { flex:1; }
+  button { font:inherit; color:inherit; background:#00000055; border:1px solid var(--rule); border-radius:4px; padding:5px 10px; cursor:pointer; }
+  button:hover { border-color:var(--gold); }
+  .stat { color:var(--dim); font-variant-numeric:tabular-nums; }
+  .stat b { color:var(--fg); }
+  #msg { min-width:8em; color:var(--ok); }
+  main { padding:12px 16px 80px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:10px; }
+  .t { position:relative; border:1px solid var(--rule); border-radius:4px; overflow:hidden; background:#0006; cursor:pointer; }
+  .t img { display:block; width:100%; height:auto; }
+  .t .tag { position:absolute; top:4px; left:4px; padding:0 5px; font-size:11px; border-radius:3px;
+            background:#0d0b08cc; border:1px solid var(--rule); color:var(--dim); }
+  .t.on { border-color:var(--gold); box-shadow:0 0 0 2px #d8a05066; }
+  .t.on .tag { color:var(--gold); border-color:var(--gold); }
+  .t.on::after { content:"使用"; position:absolute; right:4px; top:4px; padding:0 6px; font-size:11px;
+                 background:var(--gold); color:#1a1409; border-radius:3px; font-weight:600; }
+  footer { position:fixed; inset:auto 0 0 0; display:flex; align-items:center; gap:10px; padding:10px 16px;
+           background:#0d0b08f5; border-top:1px solid var(--rule); font-size:13px; color:var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>立绘审核</h1>
+  <span class="stat" id="stat"></span>
+  <div class="grow"></div>
+  <button id="clear">全部取消</button>
+  <button id="save">保存到项目</button>
+  <span id="msg"></span>
+</header>
+
+<main><div class="grid" id="grid"></div></main>
+
+<footer>点图片＝使用／取消 · 一次可点任意多张 · 点「保存到项目」后告诉我，我按顺序把它们装进游戏</footer>
+
+<script>
+const LS = 'hd2d-review-v3';
+const MARK = { wm: '①', wm2: '②', wm3: '③', wm4: '④' };
+let D = null, uses = new Set();
+
+const $ = (s) => document.querySelector(s);
+const load = () => { try { uses = new Set(JSON.parse(localStorage.getItem(LS) ?? '[]')); } catch { uses = new Set(); } };
+const saveLs = () => localStorage.setItem(LS, JSON.stringify([...uses]));
+
+function tiles() {
+  const ex = D.extras.map((e, i) => ({ key: 'x' + e.art, art: e.art, url: e.url, thumb: e.thumb, tag: '内置' }));
+  const order = { wm: 1, wm2: 2, wm3: 3, wm4: 4 };
+  const it = D.items.slice().sort((a, b) => a.id - b.id || (order[a.batch] ?? 9) - (order[b.batch] ?? 9))
+    .map((i) => ({ key: i.file, file: i.file, id: i.id, batch: i.batch, url: i.url, thumb: i.thumb, tag: MARK[i.batch] ?? i.batch }));
+  return [...ex, ...it];
+}
+
+function render() {
+  const all = tiles();
+  const g = $('#grid');
+  g.innerHTML = '';
+  all.forEach((t) => {
+    const d = document.createElement('div');
+    d.className = 't' + (uses.has(t.key) ? ' on' : '');
+    d.innerHTML = `<img loading="lazy" src="${t.url}" alt=""><span class="tag">${t.tag}</span>`;
+    d.onclick = () => { uses.has(t.key) ? uses.delete(t.key) : uses.add(t.key); saveLs(); render(); };
+    g.append(d);
+  });
+  $('#stat').innerHTML = `已选 <b>${uses.size}</b> / ${all.length} 张`;
+}
+
+async function saveAll() {
+  const all = tiles();
+  const picked = all.filter((t) => uses.has(t.key));
+  const payload = {
+    v: 3, updated: new Date().toISOString(),
+    uses: picked.map((t) => ({ art: t.art ?? null, file: t.file ?? null, id: t.id ?? null, batch: t.batch ?? 'builtin' })),
+  };
+  try {
+    await fetch('/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    $('#msg').textContent = '已保存 ✓';
+  } catch (e) {
+    $('#msg').textContent = '保存失败，已下载 JSON';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' }));
+    a.download = 'selection.json'; a.click();
+  }
+  setTimeout(() => { $('#msg').textContent = ''; }, 4000);
+}
+
+$('#save').onclick = saveAll;
+$('#clear').onclick = () => { uses = new Set(); saveLs(); render(); };
+
+(async () => {
+  D = await (await fetch('data.json', { cache: 'no-store' })).json();
+  load();
+  render();
+})();
+</script>
+</body>
+</html>

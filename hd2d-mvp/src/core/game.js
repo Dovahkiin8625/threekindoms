@@ -5,10 +5,14 @@
 
 import { roll100 } from './origrng.js';
 import { withBaseMap, mergePack, readPack } from './pack.js';
+import { loadCustom, mergeCustom } from './custom.js';
 import { aiIncome } from './warliketiers.js';
 import { nameOf, namesOf, setExtra, t, tn, locale } from './i18n.js';
 export const NONE = 7; // city owner value for "no faction"; with a pack's factions (8 on, core/pack.js) its slot is a placeholder
 export const DEAD = 3, SERVING = 2, UNAPPEARED = 1, RONIN = 0;
+// 原版的数值按字节读（`& 255`）：站内武将都在 0–99，字节不会溢出。自建武将能填到 9999（core/custom.js），
+// 所以只在字节范围里回绕，超过 255 的数照原值算。
+const byteOrRaw = (v) => (v < 256 ? v & 255 : v);
 export const FACTION_COLORS = ['#5a5a66', '#c8402f', '#7a4ad0', '#e0a020', '#3f8f4f', '#c060a0', '#2f9fb0'];
 // A faction's banner colour: the original seven's, a pack faction's own (core/pack.js).
 export const factionColor = (f) => D?.factions[f]?.colors?.flag ?? FACTION_COLORS[f];
@@ -74,9 +78,20 @@ export async function loadWithPack(search = globalThis.location?.search ?? '') {
   await loadData();
   let id = new URLSearchParams(search).get('pack');
   if (id == null) { try { id = localStorage.getItem(PACK_CHOICE); } catch {} }
-  if (!id || id === 'none') return { pack: null, errors: [] };
+  if (!id || id === 'none') return withCustom({ pack: null, errors: [] });
   const errors = await usePack(id, { regions: await loadRegions() });
-  return { pack: id, errors };
+  return withCustom({ pack: id, errors });
+}
+// 自定义武将（core/custom.js）：在所选数据包之上再并一个包，于是它们的编号接在所有武将之后、名字盖过语言表。
+// 合并失败就保持原数据、把问题带回去显示（自定义武将是玩家的东西，不该把游戏挡在门外）。{ custom: { n, errors } }
+function withCustom(res) {
+  let list = [];
+  try { list = loadCustom(); } catch {}
+  if (!list.length) return { ...res, custom: { n: 0, errors: [] } };
+  const { data, errors } = mergeCustom(D, list);
+  if (!data) return { ...res, custom: { n: list.length, errors } };
+  D = data; nameCities();
+  return { ...res, custom: { n: list.length, errors } };
 }
 // The official extension regions that are open to packs (design §5.5): assets/ai/sandtable/regions/index.json, { name: { lon, lat } }.
 export async function loadRegions() {
@@ -378,7 +393,7 @@ export function destroyFaction(g, f) {
 }
 
 // Recruit loyalty (CF3F): 8-bit subtraction wrap, then clamp 10..90.
-export const recruitLoyalty = (rulerVirtue, old) => Math.min(90, Math.max(10, (70 + Math.floor(rulerVirtue / 10) - old) & 255));
+export const recruitLoyalty = (rulerVirtue, old) => Math.min(90, Math.max(10, byteOrRaw(70 + Math.floor(rulerVirtue / 10) - old)));
 export const capturedLoyalty = (old) => Math.max(10, 51 - Math.abs(50 - old));
 
 // ---------- Experience (6.1) ----------
@@ -981,7 +996,7 @@ export function lure(g, cid, actor, id) {
 export function sow(g, actor, id) {
   const r = rng(g), a = g.officers[actor], o = g.officers[id];
   if (isRuler(g, id)) return { ok: false, msg: t('rules.sow_ruler') };
-  const p = Math.floor((((a.int + a.virtue) & 255) * Math.max(98 - o.loyalty, 0)) / 100);
+  const p = Math.floor((byteOrRaw(a.int + a.virtue) * Math.max(98 - o.loyalty, 0)) / 100);
   if (roll100(r) >= p) return { ok: true, msg: t('rules.sow_failed', { who: name(id) }), failed: true };
   const loss = Math.floor(a.int / 20) + (r(256) & 3);
   if (!loss) return { ok: true, msg: t('rules.sow_failed', { who: name(id) }), failed: true };

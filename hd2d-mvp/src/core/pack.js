@@ -59,7 +59,8 @@ export const ARMIES = ['plain', 'mountain', 'water'];
 export const PACK_LOCALES = ['zh-Hans', 'en', 'ja'];
 const STRING_NS = ['officer', 'city', 'faction', 'seat', 'pack'];
 const CITY_NUM = { gold: [0, 9999], rice: [0, 9999], pop: [0, 9999], land: [0, 999], industry: [0, 999], disaster: [0, 99], gov: [0, 100], reserve: [0, 10000], treasure: [0, 99] };
-export const OFFICER_NUM = { hp: [1, 100], war: [1, 100], int: [1, 100], loyalty: [1, 100], virtue: [1, 100], exp: [0, 49999], soldiers: [0, 1000],
+// 武力/智力/德行/忠诚/体力放到 9999：武将工房的自建武将可以填到这个数（见 core/custom.js），数值本身由规则自己吃
+export const OFFICER_NUM = { hp: [1, 9999], war: [1, 9999], int: [1, 9999], loyalty: [1, 9999], virtue: [1, 9999], exp: [0, 49999], soldiers: [0, 1000],
   weapon: [0, 23], armor: [0, 7], level: [1, 8], year: [189, 300], death: [189, 400] };
 const CITY_ADD = new Set(['key', 'lon', 'lat', 'tier', 'style', 'like', 'calamity', 'faction', 'search', ...Object.keys(CITY_NUM), 'facilities', 'rice_rate', 'shop', 'field_shop', 'ai_shop', 'note']);
 const CITY_EDIT = new Set(['city', 'faction', ...Object.keys(CITY_NUM), 'note']);

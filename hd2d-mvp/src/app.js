@@ -34,13 +34,14 @@ import { PHONE, phoneTouch, cityFold, hint } from './phone.js';
 import { unitCard } from './warcard.js';
 import * as G from './core/game.js';
 import { genericArt } from './core/pack.js';
+import { loadCustom, saveCustom, newCustomKey, nameOk, MAX_CUSTOM, BUILTIN_ART } from './core/custom.js';
 import * as B from './core/batch.js';
 import { aiTurn, aiDomestic } from './core/ai.js';
 import { suspend, peekSuspend, takeSuspend, dropSuspend, withSuspendLock } from './core/suspend.js';
 import { warFate } from './warreport.js';
 import { setupWar, occupyEmpty, resolveWar, loserQueue, winnerQueue, retreatOptions } from './core/warcore.js';
 import { Field, STRAT_INFO } from './core/field.js';
-import { $, $$, keyName, h, pressable, clear, root, layer, modal, message, toast, banner, officerRow, officerTable, pickOfficers, sliders, confirmBox, face, avatar, figure, blocking } from './ui.js';
+import { $, $$, keyName, h, pressable, clear, root, layer, modal, message, toast, banner, officerRow, officerTable, pickOfficers, sliders, confirmBox, face, faceUrl, portrait, avatar, figure, blocking } from './ui.js';
 import { loadArt, classicPack, artSet, setArtSet, importArt, removeArt, artLost, ART_SETS, CLASSIC_ONLINE, onlineArt, nativeApp, downloadArt, cancelDownload, artUnchosen, artSample } from './artset.js';
 import { MONTH_NAMES, SEASON_OF, WEATHER_OF } from './seasons.js';
 import { ORIGINAL, PACES, paceSpeed, paceLabel, setPace, paced, hold } from './pace.js';
@@ -1740,6 +1741,128 @@ async function pendingLoad() {
 // 数据包 (docs/战略地图数据包扩展设计_2026-11-17.md): the title's choice, from the packs mods/index.json lists (tools/check_pack.mjs
 // --index); it holds for this browser until changed and takes a fresh page, as the boards and rules are built from it at boot.
 // ?pack=<id> on the address wins over it, so the choice drops that parameter.
+// ---------- 武将工房（整页，core/custom.js） ----------
+// 玩家自己造的武将：本机 localStorage 一份，开局时并成一个数据包（core/game.js withCustom），所以和新数据一样要重开一页才生效。
+// 三页：名册 → 造将（形象在左，点开换形象）→ 换形象（历史／内置）；返回退回上一页，最后回到标题。
+const customAppear = (o) => (o.appear === 'initial' ? t('ui.custom.appear_initial') : t('ui.custom.appear_search'));
+const customRow = (o) => [
+  t('ui.col.war') + o.war, t('ui.col.int') + o.int, t('ui.col.virtue') + o.virtue, t('ui.col.loyalty') + o.loyalty, t('ui.col.hp') + o.hp,
+  t('ui.custom.level') + o.level, t(`ui.custom.army_${o.army}`), G.cityName(o.city), customAppear(o),
+].join(' · ');
+// 画看哪一张：选了内置形象就是它，否则借原武将（pack.js 的 like）。
+const customArt = (o) => (o.builtin ?? o.like);
+const customDefaults = (list) => ({ key: newCustomKey(list), name: '', like: 0, builtin: null, hp: 85, war: 70, int: 60, virtue: 60, loyalty: 70, level: 2, soldiers: 300, army: 'plain', appear: 'search', city: 0, year: 189, death: 300 });
+const customClamp = (o) => {
+  const clamp = (v, lo, hi, d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d);
+  return {
+    ...o, name: String(o.name).trim(),
+    hp: clamp(o.hp, 1, 9999, 85), war: clamp(o.war, 1, 9999, 70), int: clamp(o.int, 1, 9999, 60),
+    virtue: clamp(o.virtue, 1, 9999, 60), loyalty: clamp(o.loyalty, 1, 9999, 70), level: clamp(o.level, 1, 8, 2),
+    soldiers: clamp(o.soldiers, 0, 1000, 300), year: o.appear === 'initial' ? 189 : clamp(o.year, 189, 300, 189),
+    death: clamp(o.death, 189, 400, 300),
+  };
+};
+// 一页的壳：标题、右上角返回、底部的按钮。body[data-screen=custom] 让 ui.css 只在工房里铺这一层。
+function customScreen(title, back, body, foot = null) {
+  clear();
+  document.body.dataset.screen = 'custom';
+  root().append(h('div', { class: 'co-page' },
+    h('header', { class: 'co-head' }, h('h2', {}, title),
+      h('div', { class: 'co-head-act' }, back ? h('button', { class: 'btn', onclick: back }, t('ui.custom.back')) : null)),
+    body,
+    foot ? h('footer', { class: 'co-foot' }, foot) : null));
+}
+// 存好或删掉之后：武将要在重新载入后才进战局（像换数据包一样），问一句；不重载就回名册。
+async function customSaved() {
+  if (await confirmBox(t('ui.custom.saved'), t('ui.custom.reload_hint'), { focusOk: true })) return location.reload();
+  customWorkshop();
+}
+function customWorkshop() {
+  audio.unlock();
+  const list = loadCustom(), full = list.length >= MAX_CUSTOM;
+  const saveOne = (made, i) => {
+    const now = loadCustom();
+    saveCustom(i >= 0 ? now.map((o, k) => (k === i ? made : o)) : [...now, made]);
+    customSaved();
+  };
+  customScreen(t('ui.custom.title'), () => title(),
+    h('div', { class: 'co-body co-body-list' },
+      list.length ? h('div', { class: 'co-list' }, list.map((o, i) => h('div', { class: 'co-item' },
+        h('img', { class: 'co-mini', src: faceUrl(customArt(o)), alt: o.name, loading: 'lazy' }),
+        h('div', { class: 'co-who' }, h('b', {}, o.name), h('small', {}, customRow(o))),
+        h('div', { class: 'co-act' },
+          h('button', { class: 'btn', onclick: () => customOfficerPage({ ...o }, (made) => saveOne(made, i)) }, t('ui.custom.edit')),
+          h('button', { class: 'btn', onclick: async () => {
+            if (!(await confirmBox(t('ui.custom.delete'), t('ui.custom.delete_ask', { who: o.name }), { focusOk: true }))) return;
+            saveCustom(loadCustom().filter((x, k) => k !== i));
+            customSaved();
+          } }, t('ui.custom.delete'))))))
+        : h('p', { class: 'hint co-blank' }, t('ui.custom.empty'))),
+    [h('span', { class: 'hint count' }, t('ui.custom.hint', { max: MAX_CUSTOM })),
+      full ? h('span', { class: 'hint count' }, t('ui.custom.full', { max: MAX_CUSTOM }))
+        : h('button', { class: 'btn primary', onclick: () => customOfficerPage(customDefaults(loadCustom()), (made) => saveOne(made, -1)) }, t('ui.custom.new'))]);
+}
+// 造将：左边一张立绘（点开换形象），右边名字与数值。返回回名册，取消也一样（存了才算数）。
+function customOfficerPage(init, done) {
+  const o = { ...init };
+  const draw = () => {
+    const err = h('p', { class: 'hint err' });
+    const field = (label, control) => h('label', { class: 'co-field' }, h('span', {}, label), control);
+    const num = (label, key, lo, hi) => field(label, h('input', { type: 'number', class: 'co-num', min: lo, max: hi, step: 1, value: o[key],
+      oninput: (e) => { o[key] = Number(e.target.value); } }));
+    const nameInput = h('input', { type: 'text', class: 'co-name', maxlength: '24', value: o.name, placeholder: t('ui.custom.name_holder'),
+      oninput: (e) => { o.name = e.target.value; } });
+    const picker = (pairs, cur, onpick) => h('select', { class: 'co-select', onchange: (e) => onpick(e.target.value) },
+      pairs.map(([v, label]) => h('option', { value: v, selected: String(v) === String(cur) }, label)));
+    const armySel = picker([['plain', t('ui.custom.army_plain')], ['mountain', t('ui.custom.army_mountain')], ['water', t('ui.custom.army_water')]], o.army, (v) => { o.army = v; });
+    const appearSel = picker([['search', t('ui.custom.appear_search')], ['initial', t('ui.custom.appear_initial')]], o.appear, (v) => { o.appear = v; draw(); });
+    const citySel = picker(G.data().cities.map((c) => [c.id, G.cityName(c.id)]), o.city, (v) => { o.city = Number(v); });
+    // 开局效力：原版第一年就能上台，于是登场年只能是 189（pack.js initial_year），这一行不显示。
+    const yearField = o.appear === 'search' ? field(t('ui.custom.year'), h('input', { type: 'number', class: 'co-num', min: 189, max: 300, step: 1, value: o.year,
+      oninput: (e) => { o.year = Number(e.target.value); } })) : null;
+    customScreen(t(o.name ? 'ui.custom.edit' : 'ui.custom.new'), () => customWorkshop(),
+      h('div', { class: 'co-body' },
+        h('button', { class: 'co-art', onclick: () => customArtPage(o, draw), title: t('ui.custom.art_hint') },
+          h('img', { src: portrait(customArt(o)), alt: o.name || t('ui.custom.new') }),
+          h('span', { class: 'co-art-hint' }, t('ui.custom.art_hint'))),
+        h('div', { class: 'co-fields' },
+          field(t('ui.custom.name'), nameInput),
+          num(t('ui.col.war'), 'war', 1, 9999), num(t('ui.col.int'), 'int', 1, 9999),
+          num(t('ui.col.virtue'), 'virtue', 1, 9999), num(t('ui.col.loyalty'), 'loyalty', 1, 9999),
+          num(t('ui.col.hp'), 'hp', 1, 9999), num(t('ui.custom.level'), 'level', 1, 8),
+          field(t('ui.custom.army'), armySel), field(t('ui.custom.appear'), appearSel),
+          field(t('ui.custom.city'), citySel), yearField, err)),
+      [h('button', { class: 'btn', onclick: () => customWorkshop() }, t('ui.cancel')),
+        h('button', { class: 'btn primary', onclick: () => {
+          if (!nameOk(String(o.name).trim())) { err.textContent = t('ui.custom.bad_name'); nameInput.focus(); return; }
+          done(customClamp(o));
+        } }, t('ui.custom.save'))]);
+  };
+  draw();
+}
+// 换形象：历史 = 原版 237 位武将的画（借他的立绘、表情与战场精灵），内置 = assets/ai 里另外画的女子（BUILTIN_ART）。
+// 内置形象不绑人物，一律显示「内置 n」，名字由玩家自己在造将页写。
+const customBuiltinName = (art) => t('ui.custom.builtin_n', { n: art - 900 });
+function customArtPage(o, back) {
+  const tab = { now: o.builtin != null ? 'builtin' : 'hist' };
+  const draw = () => {
+    const hist = tab.now === 'hist';
+    const ids = hist ? G.data().officers.filter((x) => !x.mod).map((x) => x.id) : BUILTIN_ART;
+    const cur = hist ? (o.builtin == null ? o.like : null) : o.builtin;
+    customScreen(t('ui.custom.art_title'), back,
+      h('div', { class: 'co-body co-body-art' },
+        h('div', { class: 'co-tabs' },
+          h('button', { class: `btn ${hist ? 'on' : ''}`, onclick: () => { tab.now = 'hist'; draw(); } }, t('ui.custom.art_hist')),
+          h('button', { class: `btn ${hist ? '' : 'on'}`, onclick: () => { tab.now = 'builtin'; draw(); } }, t('ui.custom.art_builtin'))),
+        h('div', { class: 'co-grid' }, ids.map((id) => h('button', { class: `co-thumb ${id === cur ? 'on' : ''}`, onclick: () => {
+          if (hist) { o.builtin = null; o.like = id; } else o.builtin = id;
+          back();
+        } },
+          h('img', { src: faceUrl(id), alt: hist ? G.name(id) : t('ui.custom.art_builtin'), loading: 'lazy', decoding: 'async' }),
+          h('small', {}, hist ? G.name(id) : customBuiltinName(id)))))));
+  };
+  draw();
+}
 const packMenu = () => !!G.data().pack || new URLSearchParams(location.search).has('packs');
 async function pickPack() {
   let list = [];
@@ -1800,6 +1923,8 @@ async function title() {
         begin(pick.record, true);
       } }, t('setup.load')) : null,
       h('button', { class: 'btn', onclick: () => { audio.unlock(); setup(); } }, t('setup.new_game')),
+      h('button', { class: 'btn', onclick: () => { audio.unlock(); customWorkshop(); } }, t('ui.custom.title'),
+        h('small', {}, loadCustom().length ? t('ui.custom.count', { n: loadCustom().length }) : t('ui.custom.line'))),
       // 数据包 is still exploration (not in 0.3.7's notes): the button shows only with ?packs, or while a pack is on so it can be turned off.
       packMenu() ? h('button', { class: 'btn', onclick: () => { audio.unlock(); pickPack(); } }, t('system.packs'), h('small', {}, G.data().pack ? `${G.packName()} · ${G.data().pack.version}` : t('system.pack_base'))) : null,
       shellQuit() ? h('button', { class: 'btn', onclick: () => quitGame() }, t('records.quit')) : null],
@@ -1811,6 +1936,7 @@ async function title() {
   if (updater) screen.el.append(updateBadge());
   root().append(screen.el);
   packNotice(screen.el);
+  if (packLoad?.custom?.errors?.length) { console.warn('custom officers:', packLoad.custom.errors); toast(`<em>${t('ui.custom.failed')}</em>`, 4000); }
 }
 
 async function setup() {

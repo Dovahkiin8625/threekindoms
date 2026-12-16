@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.tianlin.threekindoms",
+  "appName": "三国 HD-2D",
+  "webDir": "app",
+  "backgroundColor": "#000000",
+  "android": {
+    "backgroundColor": "#000000",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": true
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

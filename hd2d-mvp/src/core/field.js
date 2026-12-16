@@ -8,6 +8,9 @@ import { Tactical } from './tactical.js';
 import { roll100, realChance } from './origrng.js';
 
 const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]]; // 上下左右
+// 原版的数值按字节读（`& 255`）：站内武将都在 0–99，字节不会溢出。自建武将能填到 9999（core/custom.js），
+// 所以只在字节范围里回绕，超过 255 的数照原值算，免得 9999 智力的计略变成 15。
+const byteOrRaw = (v) => (v < 256 ? v & 255 : v);
 export const W = 32, H = 19, FOREST = 0, SAND = 1, PLAIN = 2, RIVER = 3, MOUNT = 4, CASTLE = 5;
 export const ATTACK_COST = 2, MAX_DAY = 30;
 // The terrains by the manual's names (M p34), in the order of the constants above.
@@ -352,14 +355,16 @@ export class Field {
   hitChance(u, t) {
     const d = this.dist(u, t); if (d >= 6) return 0;
     const a = this.O(u.id), b = this.O(t.id), D = u.side === this.human || !this.human ? 10 : [5, 10, 20][this.g.level];
-    let s = ([15, 10, 5, 0, -5, -10][d] + Math.max(a.int - b.int, 0) + 2 * Math.max(a.level - b.level, 0) + D) & 255;
+    // 原版把和按字节读，带 $80 就归零；这一归零只在字节范围里发生（自建武将的 9999 智力不该被这一条打回 5%）
+    const sum = [15, 10, 5, 0, -5, -10][d] + Math.max(a.int - b.int, 0) + 2 * Math.max(a.level - b.level, 0) + D;
+    let s = byteOrRaw(sum);
     if (s & 128) s = 0;
     return Math.min(95, Math.max(5, s));
   }
   lureChance(u, t) {
     const a = this.O(u.id), b = this.O(t.id);
     if (this.dist(u, t) >= 6 || b.loyalty >= 71) return 0;
-    return (b.loyalty <= 30 ? 60 : b.loyalty <= 50 ? 30 : 10) + Math.floor(((a.int + a.virtue) & 255) / 10) + 2 * Math.max(a.level - b.level, 0);
+    return (b.loyalty <= 30 ? 60 : b.loyalty <= 50 ? 30 : 10) + Math.floor(byteOrRaw(a.int + a.virtue) / 10) + 2 * Math.max(a.level - b.level, 0);
   }
   // What the player is told: the chance the cast really has. hitChance / lureChance are the numbers the roll is
   // compared with; the original's roll (core/origrng.js) comes under them more often than that many times in 100.
@@ -397,7 +402,7 @@ export class Field {
       o.hp = SPARED_HP; v.gone = true; v.fate = 'captured'; v.capturedBy = u.side; lines.push(tr('field.line_captured', { who: nm(v) }));
     };
     const nm = (v) => name(v.id);
-    const fire = (v) => loss(v, ((Math.floor((a.int * (9 + U(5))) / 10) + 10 * L()) & 255) + 30);
+    const fire = (v) => loss(v, byteOrRaw(Math.floor((a.int * (9 + U(5))) / 10) + 10 * L()) + 30);
     if (id === 11) {
       a.soldiers -= 100; (this.ambush ||= {})[u.side] = { u, x: u.x, y: u.y, days: 5 };
       return { ok: true, hit: true, name: S.name, lines: [tr('field.line_ambush_set', { who: nm(u) })], hits };
@@ -406,7 +411,7 @@ export class Field {
     if (roll100(r) >= p) return { ok: true, hit: false, name: S.name, lines: [tr('field.line_failed', { name: S.name })], hits };
     switch (id) {
       case 0: case 6: fire(t); break;
-      case 1: hp(t, Math.floor((L() + Math.floor(((a.war + a.int) & 255) / 10)) * (5 + U(3)) / 10)); break;
+      case 1: hp(t, Math.floor((L() + Math.floor(byteOrRaw(a.war + a.int) / 10)) * (5 + U(3)) / 10)); break;
       case 2: t.stop = u.side === 'def' ? 2 : 3; t.stopBy = 2; lines.push(tr('field.line_decoy', { who: nm(t) })); break;
       case 3: loss(t, Math.floor((a.war * (14 + U(7))) / 10)); break;
       case 4: loss(t, Math.floor((a.int * (20 + U(7))) / 10) + L() + 7); break;
@@ -416,10 +421,10 @@ export class Field {
         this.defect(t, u.side);
         lines.push(tr('field.line_defect', { who: nm(t) })); break;
       }
-      case 9: hp(t, Math.floor((L() + Math.floor(((a.war + a.int) & 255) / 10)) * (5 + U(3)) / 10)); if (!t.gone) loss(t, Math.floor((a.war * (14 + U(7))) / 10)); break;
+      case 9: hp(t, Math.floor((L() + Math.floor(byteOrRaw(a.war + a.int) / 10)) * (5 + U(3)) / 10)); if (!t.gone) loss(t, Math.floor((a.war * (14 + U(7))) / 10)); break;
       case 10: for (const v of this.component(t)) if (this.terr(v.x, v.y) === RIVER) { v.stop = 3 + U(2) + (u.side === 'att' ? 1 : 0); v.stopBy = 10; lines.push(tr('field.line_chained', { who: nm(v) })); } break;
       case 12: for (const v of this.component(t)) if (this.terr(v.x, v.y) === RIVER) loss(v, Math.floor((a.int * (20 + U(7))) / 10) + L() + 7); break;
-      case 13: loss(t, 150 + U(200) + Math.floor(((a.war + a.int) & 255) / 2)); break;
+      case 13: loss(t, 150 + U(200) + Math.floor(byteOrRaw(a.war + a.int) / 2)); break;
       case 14: for (const v of this.component(t)) loss(v, Math.floor((a.int * (30 + U(6))) / 10)); break;
       case 15: t.qimen = 5 + (r(256) & 3) + (u.side === 'att' ? 1 : 0); lines.push(tr('field.line_qimen', { who: nm(t) })); break;
     }

@@ -21,3 +21,16 @@ hd2d-mvp/desktop/build/*.png
 hd2d-mvp/desktop/build/*.icns
 hd2d-mvp/desktop/build/*.ico
 /ASSETS-README.txt
+
+# Android shell (made locally: hd2d-mvp/apk) — the snapshot, the build outputs and the packages are not source.
+hd2d-mvp/apk/app/
+hd2d-mvp/apk/node_modules/
+hd2d-mvp/apk/android/.gradle/
+hd2d-mvp/apk/android/build/
+hd2d-mvp/apk/android/app/build/
+hd2d-mvp/apk/android/local.properties
+# cap sync 把 app/ 的快照再拷一份进来（450MB），不是源码
+hd2d-mvp/apk/android/app/src/main/assets/public/
+hd2d-mvp/apk/android/.idea/
+*.apk
+扫码*.png

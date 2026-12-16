@@ -87,6 +87,8 @@ export function figure(id, cls = '') {
 }
 export const frame = (id, cls = '') => (halfbodyFiles[art(id)] ? img(halfbodyFiles[art(id)], `${cls} figure`, id, 'frame') : face(id, cls, null, 'frame'));
 const moodSrc = (id, mood) => { const f = faceFiles[art(id)]; return f?.[mood] || f?.calm || portrait(id); };
+// The URL a bust would show (a picker's thumbnail: it wants the picture, not an officer's name in its alt).
+export const faceUrl = (id, mood = 'calm') => moodSrc(id, mood);
 // face(id) is the officer's portrait; face(id, cls, mood) is the dialog bust with that expression.
 export function face(id, cls = '', mood = null, what = null) {
   return mood == null ? img(portrait(id), cls, id, what ?? 'portrait') : img(moodSrc(id, mood), cls, id, `mood-${mood}`);
