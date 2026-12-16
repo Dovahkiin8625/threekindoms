@@ -15,7 +15,7 @@ import { labelK } from './labelsize.js';
 import { NONE, cityName, factionName } from './core/game.js';
 import { zh } from './lang.js'; // 繁體: text shown through CSS attr() is not reached by lang.js's patches
 
-const DIR = 'assets/ai/sandtable/flat25d';
+const DIR = 'assets/ai/sandtable/cg2d';
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'], seasonOf = (m) => Math.floor(m / 3);
 const FADE = 2.5; // seconds, with the UI's colours (ui.css .season-turning)
 const Z_MAX = PHONE ? 4 : 2; // the zoom runs from the whole board (1) to this; a phone's screen is small, so it may go nearer
@@ -166,7 +166,8 @@ export async function createStrategyFlat(ctx) {
     if (asleep) return; // ready() lays it out for the window as it then is
     dpr = Math.min(FLAT_DPR, devicePixelRatio || 1); vw = innerWidth; vh = innerHeight;
     cv.width = vw * dpr; cv.height = vh * dpr; cv.style.width = `${vw}px`; cv.style.height = `${vh}px`;
-    kMin = Math.min(vw / (B.x1 - B.x0), vh / (B.y1 - B.y0));
+    // 铺满而不是装下（2026-12-17）：图片四边都是海、没有留白，所以按 cover 取最大缩放，画面永远盖满窗口、不再露出底色边条。
+    kMin = Math.max(vw / (B.x1 - B.x0), vh / (B.y1 - B.y0));
     if (PHONE && !homed) { homed = true; view.z = goal.z = zHome(); }
     hold(); draw();
   }
