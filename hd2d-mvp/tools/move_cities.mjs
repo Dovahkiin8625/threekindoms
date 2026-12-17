@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const P = 'assets/ai/sandtable/cg2d/board.json';
 const b = JSON.parse(readFileSync(P, 'utf8'));
-const MOVE = { 13: [1825, 832], 22: [1705, 1115] }; // 13 新野, 22 衡阳
+const MOVE = { 13: [1825, 832], 22: [1665, 1035], 27: [1510, 1010], 18: [2088, 1352], 9: [1070, 368] }; // 13 新野, 22 衡阳（涪陵与荆州之间）, 27 涪陵, 18 交州, 9 西平关
 for (const [id, [x, y]] of Object.entries(MOVE)) {
   const c = b.cities[+id], dx = x - c.cx, dy = y - c.cy;
   c.cx = +x.toFixed(1); c.cy = +y.toFixed(1);
@@ -23,3 +23,4 @@ const wet = (x, y) => {
 };
 for (const [id, [x, y]] of Object.entries(MOVE)) console.log(`city ${id} at ${x},${y} water=${wet(x, y)}`);
 writeFileSync(P, JSON.stringify(b));
+
