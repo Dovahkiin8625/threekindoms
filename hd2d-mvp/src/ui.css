@@ -1914,3 +1914,16 @@ body.phone .panel.modal[data-modal=settings] .sysmenu-tabs { flex-direction: row
 body.phone .panel.modal[data-modal=settings] .sysmenu-tabs .btn { min-width: 0; padding: 7px 10px; border-left: 0; border-bottom: 2px solid transparent; text-align: center; }
 body.phone .panel.modal[data-modal=settings] .sysmenu-tabs .btn[aria-selected=true] { border-bottom-color: var(--gold); }
 body.phone .panel.modal[data-modal=settings] .sysmenu-group { margin-top: 2px; padding-left: 0; }
+/* 装备工房（core/customequip.js）：内置图是方形、透明底的物件图，不是立绘，尺寸单给一套。 */
+.co-item.eq .co-mini.eq { width: 46px; height: 46px; padding: 3px; object-fit: contain; background: #0d0f11; }
+.co-art.eq { flex: 0 0 auto; width: min(30vw, 300px); height: min(30vw, 300px); align-self: flex-start; background: #0d0f11; }
+.co-art.eq img { object-fit: contain; max-height: none; }
+.co-grid.eq { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.co-thumb.eq { background: #0d0f11; }
+.co-thumb.eq img { height: auto; aspect-ratio: 1 / 1; object-fit: contain; padding: 5px; }
+/* 底部一句说明会把「新建装备」挤成两三行：说明自己让出宽度，按钮不许折行。 */
+.co-foot .hint.count { flex: 1 1 auto; min-width: 0; }
+.co-foot .btn { flex: none; white-space: nowrap; }
+body.phone .co-item.eq .co-mini.eq { width: 38px; height: 38px; }
+body.phone .co-art.eq { width: 30vw; height: 30vw; }
+body.phone .co-grid.eq { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }

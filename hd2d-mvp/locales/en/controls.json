@@ -105,7 +105,7 @@
  "controls.touch.common.two_finger_does": "Pan",
  "controls.touch.common.back": "\"Back\" \"Cancel\"",
  "controls.touch.common.back_does": "Go back a step",
- "controls.touch.common.system": "\"☰ System\"",
+ "controls.touch.common.system": "\"Settings\"",
  "controls.touch.common.system_does": "Display, sound, speed, saves and the Guide",
  "controls.touch.strategy.city": "Tap a city or its name",
  "controls.touch.strategy.city_does": "Pick the city; the commands are on the right (\"City\" \"Army\" \"Supply\" \"Town\" \"Plot\"), Save under \"City\"",

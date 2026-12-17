@@ -1,5 +1,5 @@
 {
- "records.blocked_war": "战争中不能记录：可用「☰ 系统 → 中断战斗」暂离，或战后回到战略地图，在己方回合记录",
+ "records.blocked_war": "战争中不能记录：可用「设置 → 中断战斗」暂离，或战后回到战略地图，在己方回合记录",
  "records.blocked_now": "现在不能记录",
  "records.blocked_ai": "电脑行动中：到己方回合再记录",
  "records.blocked_busy": "请先完成当前命令",

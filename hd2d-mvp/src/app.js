@@ -12,7 +12,7 @@ import { terrainTextures } from './pixel.js';
 import { createPost } from './post.js';
 import { createQuality, savedQuality, warView } from './quality.js';
 import { frameCap, pacer } from './framecap.js';
-import { loadManifest, loadPixelTexture, equipIcon } from './assets.js';
+import { loadManifest, loadPixelTexture, equipIcon, registerEquipIcon } from './assets.js';
 import { Audio } from './audio.js';
 import { playVignette, sceneFor, cueFor, sceneFrame, vignettesOn, setVignettes, recordText, warWindow } from './vignette.js';
 import { playUnification, playFall } from './ending.js';
@@ -35,6 +35,7 @@ import { unitCard } from './warcard.js';
 import * as G from './core/game.js';
 import { genericArt } from './core/pack.js';
 import { loadCustom, saveCustom, newCustomKey, nameOk, MAX_CUSTOM, BUILTIN_ART } from './core/custom.js';
+import { loadCEQ, saveCEQ, newCEQKey, ceIcon, ceArt, ceArtList, MAX_CE, CE_KINDS, CE_ALL_CITIES } from './core/customequip.js';
 import * as B from './core/batch.js';
 import { aiTurn, aiDomestic } from './core/ai.js';
 import { suspend, peekSuspend, takeSuspend, dropSuspend, withSuspendLock } from './core/suspend.js';
@@ -72,6 +73,8 @@ const [D, files, , titleArt, officerList, duelList, marchList, troopList] = awai
   optional(json('assets/ai/sprites/march/index.json')), optional(json('assets/ai/sprites/troops/index.json')),
 ]);
 if (titleArt) files.titleArt = 'assets/ai/title.webp';
+// 自定义装备的内置图（core/customequip.js）：数据装好后把每件接到它那张图上，页面各处的 equipIcon(id) 才画得出来。
+for (const e of D.equipment) if (e.art) registerEquipIcon(e.id, ceIcon(e.art));
 const T = terrainTextures();
 const audio = new Audio(files.audio, files.music);
 // ?mute: silent page for development and automated tests (AGENTS.md).
@@ -1876,6 +1879,114 @@ function customArtPage(o, back) {
   };
   draw();
 }
+// ---------- 装备工房（整页，core/customequip.js） ----------
+// 玩家自己造的武器／护甲：本机存一份，开局并进数据（core/game.js 的 withCustom），和造将一样要重新载入才进战局。
+// 三页：名册 → 造装备（图在左，点开换图）→ 选图（武器 20 张 / 护甲 20 张，tools/equip_lib_prompts.mjs 出图）。
+const ceKindName = (kind) => t(`equip_cat.${kind}`);
+const ceStatName = (o) => (o.kind === 'armor' ? t('ui.equip.dfn_n', { n: o.dfn }) : t('ui.equip.atk_n', { n: o.atk }));
+const ceCityName = (o) => (o.city === CE_ALL_CITIES ? t('ui.equip.city_all') : G.cityName(o.city));
+const ceRow = (o) => [ceKindName(o.kind), ceStatName(o), t('ui.equip.weight_n', { n: o.weight }), t('ui.equip.price_n', { n: o.price }), ceCityName(o)].join(' · ');
+const ceDefaults = (list) => ({ key: newCEQKey(list), name: '', kind: 'sword', art: ceArt('weapon', 0), atk: 10, dfn: 0, weight: 5, price: 100, city: CE_ALL_CITIES });
+const ceClamp = (o) => {
+  const clamp = (v, lo, hi, d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d);
+  const armor = o.kind === 'armor';
+  return { ...o, name: String(o.name).trim(), atk: armor ? 0 : clamp(o.atk, 0, 99, 10), dfn: armor ? clamp(o.dfn, 0, 99, 6) : 0,
+    weight: clamp(o.weight, 1, 99, 5), price: clamp(o.price, 1, 9999, 100) };
+};
+async function ceSaved() {
+  if (await confirmBox(t('ui.equip.saved'), t('ui.equip.reload_hint'), { focusOk: true })) return location.reload();
+  equipWorkshop();
+}
+function equipWorkshop() {
+  audio.unlock();
+  const list = loadCEQ(), full = list.length >= MAX_CE;
+  const saveOne = (made, i) => {
+    const now = loadCEQ();
+    saveCEQ(i >= 0 ? now.map((o, k) => (k === i ? made : o)) : [...now, made]);
+    ceSaved();
+  };
+  customScreen(t('ui.equip.title'), () => title(),
+    h('div', { class: 'co-body co-body-list' },
+      list.length ? h('div', { class: 'co-list' }, list.map((o, i) => h('div', { class: 'co-item eq' },
+        h('img', { class: 'co-mini eq', src: ceIcon(o.art), alt: o.name, loading: 'lazy' }),
+        h('div', { class: 'co-who' }, h('b', {}, o.name), h('small', {}, ceRow(o))),
+        h('div', { class: 'co-act' },
+          h('button', { class: 'btn', onclick: () => equipEditPage({ ...o }, (made) => saveOne(made, i)) }, t('ui.custom.edit')),
+          h('button', { class: 'btn', onclick: async () => {
+            if (!(await confirmBox(t('ui.custom.delete'), t('ui.equip.delete_ask', { who: o.name }), { focusOk: true }))) return;
+            saveCEQ(loadCEQ().filter((x, k) => k !== i));
+            ceSaved();
+          } }, t('ui.custom.delete'))))))
+        : h('p', { class: 'hint co-blank' }, t('ui.equip.empty'))),
+    [h('span', { class: 'hint count' }, t('ui.equip.hint', { max: MAX_CE })),
+      full ? h('span', { class: 'hint count' }, t('ui.equip.full', { max: MAX_CE }))
+        : h('button', { class: 'btn primary', onclick: () => equipEditPage(ceDefaults(loadCEQ()), (made) => saveOne(made, -1)) }, t('ui.equip.new'))]);
+}
+// 造装备：左边一张图（点开换），右边名字、类别与数值。存档里只有编号，所以数值按类别收口（武器看攻，护甲看防）。
+function equipEditPage(init, done) {
+  const o = { ...init };
+  const draw = () => {
+    const err = h('p', { class: 'hint err' });
+    const field = (label, control) => h('label', { class: 'co-field' }, h('span', {}, label), control);
+    const num = (label, key, lo, hi) => field(label, h('input', { type: 'number', class: 'co-num', min: lo, max: hi, step: 1, value: o[key],
+      oninput: (e) => { o[key] = Number(e.target.value); } }));
+    const armor = o.kind === 'armor';
+    const nameInput = h('input', { type: 'text', class: 'co-name', maxlength: '24', value: o.name, placeholder: t('ui.equip.name_holder'),
+      oninput: (e) => { o.name = e.target.value; } });
+    // 换类别时把图换成同类的那张（护甲不能穿武器的图），并重画以换掉攻／防那一行。
+    const kindSel = h('select', { class: 'co-select', onchange: (e) => {
+      const kind = e.target.value;
+      const wasArmor = o.kind === 'armor';
+      o.kind = kind;
+      if ((kind === 'armor') !== wasArmor) o.art = ceArt(kind, 0);
+      draw();
+    } }, CE_KINDS.map((k) => h('option', { value: k, selected: k === o.kind }, ceKindName(k))));
+    // 在售城池：只有开着武器店的城才卖得出去（原版 buyEquip 就是这么查的），所以列表里只列它们。
+    const shops = G.data().cities.filter((c) => c.facilities?.weapons);
+    const citySel = h('select', { class: 'co-select', onchange: (e) => { o.city = Number(e.target.value); } },
+      [[CE_ALL_CITIES, t('ui.equip.city_all')], ...shops.map((c) => [c.id, G.cityName(c.id)])]
+        .map(([v, label]) => h('option', { value: v, selected: Number(v) === o.city }, label)));
+    customScreen(t(o.name ? 'ui.equip.edit' : 'ui.equip.new'), () => equipWorkshop(),
+      h('div', { class: 'co-body' },
+        h('button', { class: 'co-art eq', onclick: () => equipArtPage(o, draw), title: t('ui.equip.art_hint') },
+          h('img', { src: ceIcon(o.art), alt: o.name || t('ui.equip.new') }),
+          h('span', { class: 'co-art-hint' }, t('ui.equip.art_hint'))),
+        h('div', { class: 'co-fields' },
+          field(t('ui.equip.name'), nameInput),
+          field(t('ui.equip.kind'), kindSel),
+          armor ? num(t('ui.equip.dfn'), 'dfn', 0, 99) : num(t('ui.equip.atk'), 'atk', 0, 99),
+          num(t('ui.equip.weight'), 'weight', 1, 99),
+          num(t('ui.equip.price'), 'price', 1, 9999),
+          field(t('ui.equip.city'), citySel), err)),
+      [h('button', { class: 'btn', onclick: () => equipWorkshop() }, t('ui.cancel')),
+        h('button', { class: 'btn primary', onclick: () => {
+          if (!nameOk(String(o.name).trim())) { err.textContent = t('ui.custom.bad_name'); nameInput.focus(); return; }
+          done(ceClamp(o));
+        } }, t('ui.custom.save'))]);
+  };
+  draw();
+}
+// 选图：武器 20 张、护甲 20 张（assets/ai/icon/equip/lib）。挑护甲的图就把类别一并改成护甲，反之亦然。
+function equipArtPage(o, back) {
+  const tab = { now: o.kind === 'armor' ? 'armor' : 'weapon' };
+  const draw = () => {
+    const armor = tab.now === 'armor';
+    const arts = ceArtList(armor ? 'armor' : 'weapon');
+    customScreen(t('ui.equip.art_title'), back,
+      h('div', { class: 'co-body co-body-art' },
+        h('div', { class: 'co-tabs' },
+          h('button', { class: `btn ${armor ? '' : 'on'}`, onclick: () => { tab.now = 'weapon'; draw(); } }, t('ui.equip.tab_weapon')),
+          h('button', { class: `btn ${armor ? 'on' : ''}`, onclick: () => { tab.now = 'armor'; draw(); } }, t('ui.equip.tab_armor'))),
+        h('div', { class: 'co-grid eq' }, arts.map((art, i) => h('button', { class: `co-thumb eq ${art === o.art ? 'on' : ''}`, onclick: () => {
+          o.art = art;
+          if (armor) o.kind = 'armor'; else if (o.kind === 'armor') o.kind = 'sword';
+          back();
+        } },
+          h('img', { src: ceIcon(art), alt: String(i + 1), loading: 'lazy', decoding: 'async' }),
+          h('small', {}, t(armor ? 'ui.equip.art_armor_n' : 'ui.equip.art_weapon_n', { n: i + 1 })))))));
+  };
+  draw();
+}
 const packMenu = () => !!G.data().pack || new URLSearchParams(location.search).has('packs');
 async function pickPack() {
   let list = [];
@@ -1938,6 +2049,8 @@ async function title() {
       h('button', { class: 'btn', onclick: () => { audio.unlock(); setup(); } }, t('setup.new_game')),
       h('button', { class: 'btn', onclick: () => { audio.unlock(); customWorkshop(); } }, t('ui.custom.title'),
         h('small', {}, loadCustom().length ? t('ui.custom.count', { n: loadCustom().length }) : t('ui.custom.line'))),
+      h('button', { class: 'btn', onclick: () => { audio.unlock(); equipWorkshop(); } }, t('ui.equip.title'),
+        h('small', {}, loadCEQ().length ? t('ui.equip.count', { n: loadCEQ().length }) : t('ui.equip.line'))),
       // 数据包 is still exploration (not in 0.3.7's notes): the button shows only with ?packs, or while a pack is on so it can be turned off.
       packMenu() ? h('button', { class: 'btn', onclick: () => { audio.unlock(); pickPack(); } }, t('system.packs'), h('small', {}, G.data().pack ? `${G.packName()} · ${G.data().pack.version}` : t('system.pack_base'))) : null,
       shellQuit() ? h('button', { class: 'btn', onclick: () => quitGame() }, t('records.quit')) : null],
@@ -1950,6 +2063,7 @@ async function title() {
   root().append(screen.el);
   packNotice(screen.el);
   if (packLoad?.custom?.errors?.length) { console.warn('custom officers:', packLoad.custom.errors); toast(`<em>${t('ui.custom.failed')}</em>`, 4000); }
+  if (packLoad?.equip?.errors?.length) { console.warn('custom equipment:', packLoad.equip.errors); toast(`<em>${t('ui.equip.failed')}</em>`, 4000); }
 }
 
 async function setup() {

@@ -1,7 +1,7 @@
 // Strategic AI (6.5). Budget = command books × 10 points; the main dispatch draws 0–15 against the
 // faction/difficulty/situation weights (`10:A19C` uses D4AD, so sums above 16 never reach the last
 // branches), then attack/vacant expansion, inner moves + BD7A reinforcement, diplomacy, or domestic work.
-import { data, rng, NONE, SERVING, UNAPPEARED, RONIN, roads, citiesOf, troopsOf, recruitLoyalty, books, isRuler, officerCity, searchQueue, maxHp, preferLost } from './game.js';
+import { data, rng, NONE, SERVING, UNAPPEARED, RONIN, roads, citiesOf, troopsOf, recruitLoyalty, books, isRuler, officerCity, searchQueue, maxHp, preferLost, weaponGroup } from './game.js';
 import { tier, warlikePrelude, searchOdds, sourceExtra, giveDrop, keepDrop, extraPoints, devK, aiRecruitLoyalty, rewardThreshold, pickDomestic, adjustWeights, pickTarget, strongEnough } from './warlike.js';
 import { setupWar, occupyEmpty, autoBattle } from './warcore.js';
 import { phantomWar } from './ahuinan.js';
@@ -500,7 +500,7 @@ export function equipPick(g, c) {
   const stock = D.cities[c.id].ai_shop; // its own table (0x164FE), not the player's shop with 关王刀 and 蛇矛
   let best = null, item = null;
   for (const id of c.officers) {
-    const o = g.officers[id], grp = Math.floor(o.weapon / 8);
+    const o = g.officers[id], grp = weaponGroup(o.weapon);
     let it = stock.find((e) => e < 24 && Math.floor(e / 8) === grp && e > o.weapon);
     if (it == null) it = stock.find((e) => e >= 24 && e - 24 > o.armor);
     if (it != null && (best == null || o.war >= g.officers[best].war)) { best = id; item = it; }

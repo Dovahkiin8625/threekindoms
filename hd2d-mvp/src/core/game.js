@@ -4,8 +4,9 @@
 // of them, so outcomes follow the same ranges and rejection rules but not the original sequence.
 
 import { roll100 } from './origrng.js';
-import { withBaseMap, mergePack, readPack } from './pack.js';
+import { withBaseMap, mergePack, readPack, setEquipCats, weaponClassOf } from './pack.js';
 import { loadCustom, mergeCustom } from './custom.js';
+import { loadCEQ, mergeCustomEquip } from './customequip.js';
 import { aiIncome } from './warliketiers.js';
 import { nameOf, namesOf, setExtra, t, tn, locale } from './i18n.js';
 export const NONE = 7; // city owner value for "no faction"; with a pack's factions (8 on, core/pack.js) its slot is a placeholder
@@ -49,6 +50,9 @@ function nameCities() {
   packKeys = new Set(D.cities.filter((c) => c.mod).map((c) => c.key));
   packNames = { loc: null, set: null };
   setExtra(D.strings ?? null);
+  // 武器的剑／刀／枪：原版按 id 分段（0–7 剑、8–15 刀、16–23 枪），自定义装备接在 32 之后就不成段了，
+  // 于是把 cat 登记给 core/pack.js 的 weaponClassOf（genericArt 挑动作／白兵动作条都用它）。
+  setEquipCats(Object.fromEntries(D.equipment.filter((e) => e.kind === 'weapon' && e.cat).map((e) => [e.id, e.cat])));
 }
 // What the pack's own cities are called in the language shown (a pack city may be named as a 考据 name is without having its key).
 const packCityNames = () => {
@@ -84,14 +88,24 @@ export async function loadWithPack(search = globalThis.location?.search ?? '') {
 }
 // 自定义武将（core/custom.js）：在所选数据包之上再并一个包，于是它们的编号接在所有武将之后、名字盖过语言表。
 // 合并失败就保持原数据、把问题带回去显示（自定义武将是玩家的东西，不该把游戏挡在门外）。{ custom: { n, errors } }
+// 自定义装备（core/customequip.js）随后接上：武将先并，装备的编号从并好的装备表末尾起算。
 function withCustom(res) {
-  let list = [];
+  let list = [], eqs = [];
   try { list = loadCustom(); } catch {}
-  if (!list.length) return { ...res, custom: { n: 0, errors: [] } };
-  const { data, errors } = mergeCustom(D, list);
-  if (!data) return { ...res, custom: { n: list.length, errors } };
-  D = data; nameCities();
-  return { ...res, custom: { n: list.length, errors } };
+  try { eqs = loadCEQ(); } catch {}
+  let errors = [];
+  if (list.length) {
+    const { data, errors: bad } = mergeCustom(D, list);
+    if (data) { D = data; errors = errors.concat(bad); } else errors = errors.concat(bad);
+  }
+  let eqErrors = [];
+  if (eqs.length) {
+    const { data, errors: bad } = mergeCustomEquip(D, eqs);
+    eqErrors = bad;
+    if (data) D = data;
+  }
+  nameCities();
+  return { ...res, custom: { n: list.length, errors }, equip: { n: eqs.length, errors: eqErrors } };
 }
 // The official extension regions that are open to packs (design §5.5): assets/ai/sandtable/regions/index.json, { name: { lon, lat } }.
 export async function loadRegions() {
@@ -162,7 +176,16 @@ export const name = (id) => nameOf('officer', D.officers[id].key);
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'").toLowerCase();
 export const nameMatches = (id, typed) => { const q = fold(typed).trim(); return !q || namesOf('officer', D.officers[id].key).some((n) => fold(n).includes(q)); };
 export const cityName = (cid) => nameOf('city', shownKey(D.cities[cid]));
-export const equipName = (eq) => (D.equipment[eq] ? nameOf('equip', D.equipment[eq].key) : '');
+// 自定义装备的名字是玩家自己写的字，不进语言表（core/customequip.js 把它记在 equipment.name 上）。
+export const equipName = (eq) => {
+  const e = D.equipment[eq];
+  return e ? e.name ?? nameOf('equip', e.key) : '';
+};
+// 一名武将手上的武器属哪一类动作（0 剑／1 刀／2 枪）：白兵与单挑的命中表、动作条、genericArt 都按它取。
+export const weaponGroup = (weapon) => {
+  const cls = weaponClassOf(weapon), g = ['sword', 'blade', 'spear'].indexOf(cls);
+  return g >= 0 ? g : Math.floor(weapon / 8);
+};
 export const armyName = (army) => nameOf('army', army);
 export const villageName = (kind) => nameOf('village', kind);
 // A city's seat as the 说明 shows it (locales seat.<key>), or its name when the data has none (a pack city written without).

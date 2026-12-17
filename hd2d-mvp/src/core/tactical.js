@@ -6,7 +6,7 @@
 // axis-greedy stepping with one alternate axis, four commands (前进/后退/待机/包围), six tactics with
 // their costs and effects, AI command schedule and tactic priorities, capture and AI withdrawal.
 // The engine is stepped by the UI (one event per call) or run to the end for AI-only battles.
-import { data, addExp, isRuler, spared, SPARED_HP } from './game.js';
+import { data, addExp, isRuler, spared, SPARED_HP, weaponGroup } from './game.js';
 import { Duel } from './skirmish.js';
 import { t } from './i18n.js';
 
@@ -39,7 +39,8 @@ export function duelLoot(g, winner, dead, r) {
   if (rule) { if ((rule.p == null || r(100) < rule.p) && (rule.lv == null || o.level <= rule.lv)) eq = rule.eq; }
   else if (isRuler(g, dead) && !g.dragonFang && r(100) < 50) { g.dragonFang = true; eq = 14; }
   if (eq == null) return null;
-  if (eq < 24) o.weapon = eq; else o.armor = eq - 24;
+  // 原版按 24 分段（0–23 武器、24 起护甲），自定义装备接在 32 之后就不成段了：按 kind 认。
+  if (data().equipment[eq]?.kind === 'armor') o.armor = eq - 24; else o.weapon = eq;
   return eq;
 }
 
@@ -50,7 +51,7 @@ export class Tactical {
     this.map = D.skirmish_maps[terrain] || D.skirmish_maps[2];
     this.units = []; this.queue = []; this.log = []; this.over = null; this.duel = null;
     const mk = (id, key) => {
-      const o = g.officers[id], eq = { atk: D.equipment[o.weapon]?.atk || 0, def: D.equipment[24 + o.armor]?.dfn || 0, wgrp: Math.floor(o.weapon / 8), weight: (D.equipment[o.weapon]?.weight || 0) + (D.equipment[24 + o.armor]?.weight || 0) };
+      const o = g.officers[id], eq = { atk: D.equipment[o.weapon]?.atk || 0, def: D.equipment[24 + o.armor]?.dfn || 0, wgrp: weaponGroup(o.weapon), weight: (D.equipment[o.weapon]?.weight || 0) + (D.equipment[24 + o.armor]?.weight || 0) };
       return { key, id, o, F: Math.floor((C(o.war) * o.war) / 100) + 9 - r(9), eq, hp: o.hp, start: o.soldiers, tp: Math.floor((o.int * 13) / 100), fx: {}, cmd: { gen: 'advance', cav: 'advance', arc: 'advance', inf: 'advance' }, formation: 0 };
     };
     this.side = { a: mk(aId, 'a'), d: mk(dId, 'd') };

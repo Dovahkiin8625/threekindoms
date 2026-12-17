@@ -29,7 +29,11 @@ export const TROOP_LOOKS = { soldier: ['hillman', 'ashigaru'], cavalry: ['elepha
 // <look>*, listed in sprites/heroines.json) ship with the open-source repository, not in the release packages
 // (desktop/build-app.mjs): without them the officer fights in his `like` officer's look.
 export const HEROINE_LOOKS = { 'f-spear': 'spear', 'f-blade': 'blade', 'f-sword': 'sword' };
-export const weaponClassOf = (weapon) => ['sword', 'blade', 'spear'][Math.floor(weapon / 8)];
+// 原版的剑／刀／枪就是 id 分段（0–7、8–15、16–23），自定义装备（core/customequip.js）接在 32 之后，分段就不成立了：
+// core/game.js 在装好数据时把每件武器的 cat 登记进来，这里先查表、查不到再按段算。
+let EQUIP_CATS = null;
+export const setEquipCats = (map) => { EQUIP_CATS = map && Object.keys(map).length ? map : null; };
+export const weaponClassOf = (weapon) => EQUIP_CATS?.[weapon] ?? ['sword', 'blade', 'spear'][Math.floor(weapon / 8)];
 // The battle look of an officer with no strips of his own: his side's generic general (`attacker` / `defender`, the glaive) in the
 // weapon class he holds at that moment — `<side>-spear` or `<side>-sword` for the other two (equipment 0–7 剑, 8–15 刀, 16–23 枪,
 // the groups the 单挑 hit table reads). A weapon he buys or wins changes it from the next view built; a missing set falls back to

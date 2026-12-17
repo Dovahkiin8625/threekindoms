@@ -17,7 +17,7 @@
  "desktop.exit_code": "{reason} (退出码 {code})",
  "desktop.quit": "退出游戏",
  "desktop.quit_ask": "未记录的进度会丢失。确定退出游戏吗？",
- "desktop.quit_detail": "要先记录，请选「取消」，再用「☰ 系统 → 记录进度」；战争中用「☰ 系统 → 中断战斗」。",
+ "desktop.quit_detail": "要先记录，请选「取消」，再用「设置 → 记录进度」；战争中用「设置 → 中断战斗」。",
  "desktop.cancel": "取消",
  "desktop.quit_unsaved": "不记录，退出",
  "desktop.editor_title": "记录编辑",

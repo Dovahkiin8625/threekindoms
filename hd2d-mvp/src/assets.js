@@ -31,7 +31,11 @@ export async function loadManifest() {
 }
 
 // The painted icon of a piece of equipment (tools/gen_equip_icons_codex.sh): 0-23 weapons, 24-31 armour, as D.equipment.
-export const equipIcon = (id) => `assets/ai/icon/equip/${id}.webp`;
+// 自定义装备（core/customequip.js）没有自己的编号图，穿的是内置图库里的一张（assets/ai/icon/equip/lib/w01…a20），
+// 由页面在装好数据后按 art 登记进来（src/app.js）；没登记的一律按编号取图。
+const EQUIP_ICONS = new Map();
+export const registerEquipIcon = (id, src) => { if (src) EQUIP_ICONS.set(id, src); };
+export const equipIcon = (id) => EQUIP_ICONS.get(id) ?? `assets/ai/icon/equip/${id}.webp`;
 
 export function loadPixelTexture(url) {
   return new Promise((res, rej) => new THREE.TextureLoader().load(url, (t) => {

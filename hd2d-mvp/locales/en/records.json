@@ -1,5 +1,5 @@
 {
- "records.blocked_war": "Can't save during a war: use \"☰ System → Suspend battle\" to step away, or save on your turn back on the strategy map",
+ "records.blocked_war": "Can't save during a war: use \"Settings → Suspend battle\" to step away, or save on your turn back on the strategy map",
  "records.blocked_now": "Can't save now",
  "records.blocked_ai": "The AI is moving: save on your turn",
  "records.blocked_busy": "Finish the current command first",
