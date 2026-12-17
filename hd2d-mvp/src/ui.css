@@ -1896,3 +1896,21 @@ body .panel.modal, body .panel.modal[data-modal=settings] { background-color: #0
 .co-item { background: #08090a; border: 1px solid var(--hud-line); border-radius: 0; }
 .co-item:hover { background: #101214; }
 .co-mini { border: 1px solid var(--hud-line); }
+/* ---- 设置的分类: 从顶上一条横排改成左边一条竖栏 (2026-12-18) ---- */
+body .panel.modal[data-modal=settings] .sysmenu-list { display: grid; grid-template-columns: max-content 1fr; align-items: stretch; overflow: hidden auto; }
+body .panel.modal[data-modal=settings] .sysmenu-list.pad-pages { display: flex; flex-direction: column; }
+body .panel.modal[data-modal=settings] .sysmenu-tabs { position: static; grid-column: 1; grid-row: 1; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 1px;
+  margin: 12px 0 0; padding: 0 16px 0 0; background: none; border: 0; border-right: 1px solid var(--hud-line); }
+body .panel.modal[data-modal=settings] .sysmenu-tabs .btn { min-width: 92px; margin: 0; padding: 9px 12px 9px 11px; background: none; border: 0; border-left: 2px solid transparent; border-radius: 0; box-shadow: none;
+  text-align: left; font: 400 14px/1.4 var(--serif); letter-spacing: .22em; color: var(--hud-dim); }
+body .panel.modal[data-modal=settings] .sysmenu-tabs .btn:hover { background: #ffffff07; color: #fff; border-left-color: #ffffff2e; }
+body .panel.modal[data-modal=settings] .sysmenu-tabs .btn[aria-selected=true] { background: none; color: #fff; border-left-color: var(--gold); }
+body .panel.modal[data-modal=settings] .sysmenu-col { display: contents; }
+body .panel.modal[data-modal=settings] .sysmenu-group { grid-column: 2; margin-top: 12px; padding-left: 22px; }
+body .panel.modal[data-modal=settings] .sysmenu-group + .sysmenu-group { padding-top: 0; border-top: 0; }
+/* 手机: 还是一行横排的分类条, 竖栏在窄屏上放不下 */
+body.phone .panel.modal[data-modal=settings] .sysmenu-list { display: flex; flex-direction: column; }
+body.phone .panel.modal[data-modal=settings] .sysmenu-tabs { flex-direction: row; flex-wrap: wrap; margin: 10px 0 2px; padding: 0; border-right: 0; border-bottom: 1px solid var(--hud-line); }
+body.phone .panel.modal[data-modal=settings] .sysmenu-tabs .btn { min-width: 0; padding: 7px 10px; border-left: 0; border-bottom: 2px solid transparent; text-align: center; }
+body.phone .panel.modal[data-modal=settings] .sysmenu-tabs .btn[aria-selected=true] { border-bottom-color: var(--gold); }
+body.phone .panel.modal[data-modal=settings] .sysmenu-group { margin-top: 2px; padding-left: 0; }
