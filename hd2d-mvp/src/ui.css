@@ -1754,3 +1754,145 @@ body[data-screen=strategy].phone .citypanel .facs i { border: 0; color: var(--hu
 body[data-screen=strategy].phone .dock .tabs .btn { background: none; border-radius: 0; box-shadow: none; color: var(--hud-dim); }
 body[data-screen=strategy].phone .dock .tabs .btn.on { background: none; box-shadow: inset 0 -2px 0 var(--hud-gold); color: #fff; }
 body[data-screen=strategy].phone .endturn .btn { border-radius: 0; box-shadow: none; }
+
+/* ====================================================================
+   墨金 · everywhere (2026-12-18) — the player picked the 战略地图's black
+   and gold (H, above) and asked for it on every screen: the title, the
+   setup, the war bar, the battle consoles and every dialog. So the
+   material is set once here, on the colours the plates are painted with,
+   and each rule that bakes a gradient, a glow or a round corner into a
+   plate is answered below. Sizes and placements are untouched.
+   ==================================================================== */
+body {
+  --panel: #08090aee; --lacquer: #0a0b0c; --lacquer-95: #08090af7; --lacquer2: #101113;
+  --gold2: #4a3a24; --rule: #241d15; --rule-rgb: 36 29 21;
+  --btn-a: #0b0c0d; --btn-b: #08090a; --btn-hi-a: #171a1e; --btn-hi-b: #101215;
+  --btn-on: #b08a4a24; --tag-bg: #08090ad9; --th-bg: #0b0c0d; --menu-bg: #08090af7;
+  --ink: #f5f0e7; --dim: #9c9285; --gold: #b08a4a;
+  --hud-plate: #08090aeb; --hud-plate-2: #0a0b0df7; --hud-gold: #b08a4a; --hud-gold-lt: #d9c091;
+  --hud-line: rgb(176 138 74 / .30); --hud-line-2: rgb(255 255 255 / .07);
+  --hud-ink: #f5f0e7; --hud-dim: #a2988a; --hud-mono: Consolas, "SF Mono", ui-monospace, monospace;
+}
+/* 四季 still colour the map and the season chip; the plates no longer turn olive, teal or amber with them. */
+body[data-screen=strategy][data-season] {
+  --panel: #08090aee; --lacquer: #0a0b0c; --lacquer-95: #08090af7; --lacquer2: #101113; --gold2: #4a3a24;
+  --rule: #241d15; --rule-rgb: 36 29 21; --btn-a: #0b0c0d; --btn-b: #08090a; --btn-hi-a: #171a1e; --btn-hi-b: #101215;
+  --btn-on: #b08a4a24; --tag-bg: #08090ad9; --th-bg: #0b0c0d; --menu-bg: #08090af7;
+}
+/* ---- 板: 一块墨, 一根金线, 方角, 无光晕 ---- */
+body :is(.panel, .menu, .mappick, .help, .msg, .banner, .dock, .dock .acts, .logbox, .logfold, .warbar, .warroster, .wardock,
+  .actpanel, .deploybtn, .tq-console, .tq-duel, .tq-kinds, .vig, .vig-book, .ledger, .fate, .setup-foot, .cheat, .end-result,
+  .end-card, .end-credits, .update-body, .unitpanel, .warcards, .sysmenu-list) { border-radius: 0 !important; }
+body :is(.panel, .menu, .mappick, .help, .sysmenu-list, .msg, .banner, .warbar, .warroster, .wardock, .actpanel, .deploybtn,
+  .tq-console, .tq-duel, .vig, .vig-book, .ledger, .level, .ruler, .cheat, .end-card, .end-credits, .update-body) { box-shadow: none !important; }
+body :is(.panel, .menu, .mappick, .help, .msg, .banner, .warbar, .warroster, .wardock, .actpanel, .deploybtn, .tq-console,
+  .tq-duel, .vig, .vig-book, .ledger) { background-image: none !important; background-color: var(--hud-plate) !important; border-color: var(--hud-line); }
+body .panel { border: 1px solid var(--hud-line); }
+body :is(.panel h2, .panel h3, .panel.modal h3) { font-weight: 400; letter-spacing: .18em; }
+body :is(.panel .hint, .panel.modal .hint) { color: var(--hud-dim); }
+body .panel .foot, body .panel.modal .foot { border-top: 1px solid var(--hud-line); }
+
+/* ---- 钮: 素底细线, 悬停一根金线, 按下不动位移 (no lift, no glow) ---- */
+body .btn, body .btn.icon, body .btn.ghost { background: var(--btn-a); background-image: none; border: 1px solid var(--hud-line); border-radius: 0; box-shadow: none; color: var(--ink); }
+body .btn:hover:not(:disabled) { background: var(--btn-hi-a); border-color: var(--gold); color: #fff; }
+body .btn.primary { background: #b08a4a26; border-color: var(--gold); color: #fff; }
+body .btn.primary:hover:not(:disabled) { background: #b08a4a3d; }
+body .btn:disabled, body .btn[aria-disabled=true] { opacity: .38; }
+body .btn:active:not(:disabled) { transform: none; }
+body .btn kbd { border-color: var(--hud-line); border-radius: 0; color: var(--hud-dim); }
+body .btn:focus-visible, body .level:focus-visible, body .ruler:focus-visible, body .off:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+body :is(input[type=text], input[type=number], input[type=search], select, textarea) { background: #00000059; border: 1px solid var(--hud-line); border-radius: 0; color: var(--ink); }
+
+/* ---- 标题: 黑的底, 一条金线, 三个词不发光 ---- */
+.tt { background: #060607; }
+.tt-band::before, .tt-band::after { background: linear-gradient(90deg, #0000, #b08a4a 12%, #e6cfa6 50%, #b08a4a 88%, #0000); box-shadow: none; }
+.tt.struck .tt-canvas { filter: drop-shadow(0 6px 10px #000c); }
+.logo-sub { background: none; color: var(--hud-gold-lt); }
+.tt-press { color: var(--hud-gold-lt); text-shadow: none; letter-spacing: .3em; }
+.tt-foot { text-shadow: none; }
+body .menu .btn, body .tt-menu .btn { background: #08090ad9; border: 1px solid var(--hud-line); border-radius: 0; box-shadow: none; }
+body .menu .btn:hover:not(:disabled), body .menu .btn:focus-visible,
+body .tt-menu .btn:hover:not(:disabled), body .tt-menu .btn:focus-visible { border-color: var(--gold); color: #fff; background: #101214; box-shadow: none; }
+body .menu .btn small, body .tt-menu .btn small { color: var(--hud-dim); letter-spacing: .1em; }
+
+/* ---- 开局 (难度 / 君主): 同样的板, 选中由一根金线说明 ---- */
+.setup { background: #060607; }
+.setup h2 { color: var(--ink); text-shadow: none; }
+.level { background: #08090ad9; border: 1px solid var(--hud-line); border-radius: 0; box-shadow: none; }
+.level:hover:not(.on) { border-color: var(--gold); }
+.level.on { background: #b08a4a14; border-color: var(--gold); box-shadow: none; }
+.level b { color: var(--hud-gold); letter-spacing: .3em; }
+.level .lv-name { color: #fff; text-shadow: none; }
+.level small { color: var(--hud-dim); }
+.ruler { background: #08090ad9; border: 1px solid var(--hud-line); border-radius: 0; transition: box-shadow .18s, filter .18s; }
+.ruler:hover, .ruler.on { transform: none; border-color: var(--gold); box-shadow: none; }
+.ruler:hover img, .ruler.on img { transform: none; }
+.ruler::before { height: 2px; }
+.ruler b { color: #fff; text-shadow: none; }
+.ruler .chip { border-radius: 0; box-shadow: none; }
+.ruler.on::after { border-radius: 0; background: var(--gold); color: #0a0a0a; box-shadow: none; }
+.setup-foot { background: none; border-top: 1px solid var(--hud-line); }
+.cheat { background: none; border: 1px solid var(--hud-line); border-radius: 0; }
+.cheat.on { background: #b08a4a26; border-color: var(--gold); }
+
+/* ---- 表: 金色的表头小字, 行间一条细线 ---- */
+body :is(.otable, .wikitable) th { background: #ffffff08; color: var(--hud-gold); font-weight: 400; letter-spacing: .16em; border-bottom: 1px solid var(--hud-line); }
+body :is(.otable, .wikitable) td { border-bottom: 1px solid var(--hud-line-2); }
+body .otable tbody tr:hover, body .wikitable tbody tr:hover { background: #ffffff08; }
+
+/* ---- 战场与战术: 条子、板子、按钮都是同一块墨 ---- */
+body .warbar { border-bottom: 1px solid var(--hud-line); }
+body .warbar .turn, body .warbar .viewmode { background: none; border: 1px solid var(--hud-line); border-radius: 0; box-shadow: none; }
+body :is(.wardock .btn, .actpanel .btn, .tq-btn, .tq-cmd, .warroster .wr-row, .deploybtn .btn) { border-radius: 0; box-shadow: none; }
+body :is(.tq-btn, .tq-cmd) { background: var(--btn-a); border: 1px solid var(--hud-line); }
+body :is(.tq-btn.on, .tq-cmd.on, .tq-btn.primary) { background: #b08a4a24; border-color: var(--gold); color: #fff; }
+body :is(.tq-bar .track, .unitpanel .bar .track) { background: #ffffff12; border-radius: 0; }
+body .toast { border-radius: 0; }
+
+/* ---- 设置 (⚙): 一扇窗, 顶上按类分页 —— 画面, 声音, 演出, 规则, 记录, 其他 ---- */
+.sysbtns .sysmenu-btn { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 10px; background: var(--hud-plate-2); border: 1px solid var(--hud-line); border-radius: 0; box-shadow: none;
+  font: 400 13px/1 var(--serif); letter-spacing: .2em; color: var(--hud-gold-lt); }
+.sysbtns .sysmenu-btn .ico { font-size: 15px; line-height: 1; letter-spacing: 0; }
+.sysbtns .sysmenu-btn:hover { border-color: var(--gold); color: #fff; background: #101214; }
+body .panel.modal[data-modal=settings] { width: min(900px, 94vw); max-width: min(900px, 94vw); min-width: 0; max-height: min(84vh, 820px); display: flex; flex-direction: column; padding: 18px 22px 14px; }
+body .panel.modal[data-modal=settings] h3 { margin: 0; font: 400 21px/1.3 var(--serif); letter-spacing: .34em; color: #fff; }
+body .panel.modal[data-modal=settings] .sysmenu-list { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; margin: 0; padding: 0;
+  background: none; border: 0; box-shadow: none; overflow-y: auto; overscroll-behavior: contain; }
+body .panel.modal[data-modal=settings] .sysmenu-tabs { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0; margin: 12px 0 2px; padding: 0; background: #08090af2; border-bottom: 1px solid var(--hud-line); }
+body .panel.modal[data-modal=settings] .sysmenu-tabs .btn { flex: 0 0 auto; min-width: 0; margin: 0 0 -1px; padding: 7px 16px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none;
+  font: 400 13px/1.4 var(--serif); letter-spacing: .22em; color: var(--hud-dim); }
+body .panel.modal[data-modal=settings] .sysmenu-tabs .btn:hover { background: none; color: #fff; border-color: transparent; border-bottom-color: #ffffff33; }
+body .panel.modal[data-modal=settings] .sysmenu-tabs .btn[aria-selected=true] { color: #fff; border-bottom-color: var(--gold); }
+body .panel.modal[data-modal=settings] .sysmenu-col { display: contents; }
+body .panel.modal[data-modal=settings] .sysmenu-group { display: none; }
+body .panel.modal[data-modal=settings] .sysmenu-group.on { display: block; }
+body .panel.modal[data-modal=settings] .sysmenu-group + .sysmenu-group { padding-top: 0; border-top: 0; }
+body .panel.modal[data-modal=settings] .sysmenu-list .sysmenu-group .btn,
+body .panel.modal[data-modal=settings] .sysmenu-list .sysrange { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 9px 6px; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--hud-line-2); border-radius: 0; box-shadow: none;
+  font: 400 14px/1.5 var(--serif); letter-spacing: .06em; color: var(--hud-ink); }
+body .panel.modal[data-modal=settings] .sysmenu-list .sysmenu-group .btn:hover:not(:disabled),
+body .panel.modal[data-modal=settings] .sysmenu-list .sysrange:hover { background: #ffffff07; color: #fff; border-bottom-color: var(--hud-line); }
+body .panel.modal[data-modal=settings] .sysmenu-pair { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+body .panel.modal[data-modal=settings] .sysmenu-quick { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+body .panel.modal[data-modal=settings] .sysmenu-list .sysrange { justify-content: flex-start; cursor: default; }
+body .panel.modal[data-modal=settings] .sysmenu-list .sysrange input[type=range] { flex: 1 1 auto; min-width: 90px; }
+body .panel.modal[data-modal=settings] .sysmenu-list .sysrange small { min-width: 38px; text-align: right; font-family: var(--hud-mono); color: var(--hud-gold); }
+body .panel.modal[data-modal=settings] .sysmenu-list .sysrange .nudge { display: none; }
+body .panel.modal[data-modal=settings] .hint { margin: 10px 2px 0; font-size: 12px; color: var(--hud-dim); }
+body .panel.modal[data-modal=settings] .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--hud-line); }
+
+/* ---- 选中: 左边一根金线 (开局的三档), 底不再发光 ---- */
+.level.on::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--gold); }
+.level.on .lv-name { color: #fff; }
+.shade { background: #000b; }
+/* ---- 标题的三个词: 一块墨, 左边一根金线, 悬停时它亮起来 (H 的命令条) ---- */
+body .tt-menu .btn { background: #08090ac9; border: 0; border-left: 1px solid var(--hud-line); border-radius: 0; box-shadow: none; padding-left: 22px; padding-right: 22px; }
+body .tt-menu .btn:hover:not(:disabled), body .tt-menu .btn:focus-visible { background: #0d0f11; border-left-color: var(--gold); color: #fff; }
+/* 窗口的底要够实: 地图和面板不应从设置里透出来 */
+body .panel.modal, body .panel.modal[data-modal=settings] { background-color: #0a0b0df8 !important; }
+/* 武将工房: 整屏也是一块墨, 不是那层暖褐的渐变 */
+.co-page { background: #060607; }
+.co-page h2, .co-head h2 { color: var(--ink); text-shadow: none; }
+.co-item { background: #08090a; border: 1px solid var(--hud-line); border-radius: 0; }
+.co-item:hover { background: #101214; }
+.co-mini { border: 1px solid var(--hud-line); }

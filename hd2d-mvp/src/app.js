@@ -1350,8 +1350,10 @@ function sysButtons() {
     row.dataset.record = action;
     return row;
   };
-  const close = () => { list.hidden = true; removeEventListener('pointerdown', outside, true); };
-  const outside = (e) => { if (!wrap.contains(e.target)) close(); };
+  // 设置 is a dialog (the ⚙ button): close() is what every row calls when it is done, and it is the dialog's own close
+  // once one is open (the rows are moved into it; see openSettings below).
+  let closeDialog = null;
+  const close = () => { const f = closeDialog; closeDialog = null; if (f) f(); else list.hidden = true; };
   // A rule between groups; rows the current screen does not offer leave no empty group behind.
   // Each group has a name: on a phone the menu shows one group at a time under a row of tabs (src/phone.css), the tab last
   // looked at first. Every row is built either way and stays in the list, so what looks a row up by its text still finds it.
@@ -1417,7 +1419,6 @@ function sysButtons() {
       show(0);
       return;
     }
-    if (!PHONE) return;
     const names = [...list.querySelectorAll('.sysmenu-group')].map((el) => el.dataset.tab);
     list.prepend(h('div', { class: 'sysmenu-tabs', role: 'tablist' }, ...names.map((tab) => h('button', { class: 'btn', role: 'tab', 'data-tab': tab, onclick: (e) => { e.stopPropagation(); showTab(tab); } }, sysTabName(tab)))));
     showTab(names.includes(sysTab) ? sysTab : names[0]);
@@ -1555,9 +1556,21 @@ function sysButtons() {
     // 文字 shares 说明's row: the right column is at its height in a 1024x600 window (tests/sysmenu.test.mjs).
     h('div', { class: 'sysmenu-pair' }, item(langText, (b) => switchLang(b), langTitle()), item(() => t('shell.help'), () => { close(); help(); }))))), tabs());
   list.refreshPages = fill;
+  // 设置 (the ⚙): the settings are a dialog of their own, its rows under a row of tabs by kind (画面, 声音, 演出, 规则,
+  // 记录, 其他), rather than a list hanging off the corner over the field (2026-12-18). Every screen shows the same ⚙;
+  // what a screen offers is decided by fill(), which builds only the rows that screen has.
+  const openSettings = () => {
+    if (closeDialog) return close();
+    fill();
+    list.hidden = false;
+    modal(t('title.system'), (c) => {
+      closeDialog = c;
+      return [list, h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: () => close() }, t('shell.close')))];
+    }, { wide: true, id: 'settings', label: t('title.system') }).then(() => { closeDialog = null; list.hidden = true; });
+  };
   const wrap = h('div', { class: 'sysbtns' },
-    h('button', { class: 'btn sysmenu-btn', 'aria-haspopup': 'menu', title: t('title.system'), onclick: () => { if (list.hidden) { fill(); list.hidden = false; addEventListener('pointerdown', outside, true); } else close(); } }, t('title.system_button'), h('kbd', { class: 'pad-only', 'data-glyph': 'start' })),
-    list);
+    h('button', { class: 'btn sysmenu-btn', 'aria-haspopup': 'dialog', 'aria-label': t('title.system'), title: t('title.system'), onclick: openSettings },
+      h('span', { class: 'ico', 'aria-hidden': 'true' }, '⚙'), t('title.system_button'), h('kbd', { class: 'pad-only', 'data-glyph': 'start' })));
   return wrap;
 }
 // ---------- Records (save slots) ----------
