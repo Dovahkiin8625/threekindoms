@@ -33,12 +33,18 @@ const FIT = (() => {
   return { a, b, c, d, px: (x) => a + b * x, py: (z) => c + d * z, wx: (u) => (u - a) / b, wz: (v) => (v - c) / d };
 })();
 
-// 输出尺寸：与棋盘同比例，默认 1024 宽
-const W = Number(arg('--w', 1024));
-const H = Math.round(W * flat.size[1] / flat.size[0]);
+// 输出尺寸：默认与棋盘同比例，1024 宽。--aspect 2 给宽屏画布，--content 0.86 让陆地只占画布高度的 86%，
+// 剩下的是海（宽屏裁切只会裁到海，不会裁到城池）。--notowns 不画城点，--noroads 不画道路，供 ComfyUI 重绘纯地形。
+const AW = Number(arg('--w', 1024));
+const ASPECT = Number(arg('--aspect', flat.size[0] / flat.size[1]));
+const CONTENT = Number(arg('--content', 1));
+const W = AW, H = Math.round(AW / ASPECT);
 const OUT = arg('--out', 'E:/tmp/map_struct.png');
-const K = W / flat.size[0]; // 棋盘 px → 本图 px
-const px = (u) => u * K, py = (v) => v * K;
+// 棋盘 px → 本图 px：陆地按 content 高度等比缩放后居中，四周余下的都是海
+const S = Math.min(H * CONTENT / flat.size[1], W * CONTENT / flat.size[0]);
+const OXX = (W - flat.size[0] * S) / 2, OYY = (H - flat.size[1] * S) / 2;
+const K = S;
+const px = (u) => OXX + u * S, py = (v) => OYY + v * S;
 
 const rgb = new Uint8Array(W * H * 3);
 const set = (i, r, g, b) => { rgb[i * 3] = r; rgb[i * 3 + 1] = g; rgb[i * 3 + 2] = b; };
@@ -58,19 +64,20 @@ const hAt = (x, z) => {
 
 // 1) 陆海：海岸线用中国疆域多边形（比高度场干净），陆地再按高度压一点色
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-  const u = x / K, v = y / K;
+  const u = (x - OXX) / S, v = (y - OYY) / S;
   const wx = FIT.wx(u), wz = FIT.wz(v);
   const lon = lonOf(wx), lat = latOf(wz);
   const i = y * W + x;
   const inBox = wx >= meta.box[0] && wx <= meta.box[1] && wz >= meta.box[2] && wz <= meta.box[3];
-  const h = inBox ? hAt(wx, wz) : SEA_Y + 0.2;
-  if (!isLand(lon, lat) && h <= SEA_Y + 0.004) { set(i, SEA[0], SEA[1], SEA[2]); continue; }
+  // 棋盘世界之外照高度场接着长（宽屏画布多出来的两侧是陆地的延续，不是海），海岸只在棋盘范围内由疆域多边形决定
+  const h = hAt(wx, wz);
+  if (inBox && !isLand(lon, lat) && h <= SEA_Y + 0.004) { set(i, SEA[0], SEA[1], SEA[2]); continue; }
   if (h > 2.15) { // 高原雪线：给模型一个「这一片是雪山」的提示
     const s = Math.max(0, Math.min(1, (h - 2.15) / 0.9));
     set(i, 235 - 10 * s, 238 - 10 * s, 240 - 8 * s);
     continue;
   }
-  const t = inBox ? Math.max(0, Math.min(1, h / 2.2)) : 0.12;
+  const t = Math.max(0, Math.min(1, h / 2.2));
   set(i, LAND[0] - 18 * t, LAND[1] - 12 * t, LAND[2] - 30 * t);
 }
 
@@ -141,8 +148,8 @@ if (args.includes('--noroads') === false && arg('--noroads', '0') !== '1') {
   }
 }
 
-// 5) 城邑：暗红点 + 白圈，位置就是玩家的 cx,cy
-for (const c of flat.cities) {
+// 5) 城邑：暗红点 + 白圈，位置就是玩家的 cx,cy（--notowns 不画）
+if (!args.includes('--notowns')) for (const c of flat.cities) {
   const cx = px(c.cx), cy = py(c.cy), rad = Math.max(4, Math.min(9, c.rx * K * 0.5));
   for (let y = Math.floor(cy - rad - 2); y <= cy + rad + 2; y++) for (let x = Math.floor(cx - rad - 2); x <= cx + rad + 2; x++) {
     if (x < 0 || y < 0 || x >= W || y >= H) continue;
@@ -171,3 +178,5 @@ const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 6 })), chunk('IEND', Buffer.alloc(0))]));
 console.log(`struct ${W}x${H} -> ${OUT}  fit a=${FIT.a.toFixed(1)} b=${FIT.b.toFixed(2)} c=${FIT.c.toFixed(1)} d=${FIT.d.toFixed(2)}`);
+// 棋盘 px → 本图 px 的变换，合成城池与改写 board.json 时照这个算，两边才对得齐
+writeFileSync(OUT.replace(/\.png$/i, '') + '.json', JSON.stringify({ w: W, h: H, s: S, ox: OXX, oy: OYY }));

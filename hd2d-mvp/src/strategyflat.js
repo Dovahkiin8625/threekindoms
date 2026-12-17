@@ -16,6 +16,7 @@ import { NONE, cityName, factionName } from './core/game.js';
 import { zh } from './lang.js'; // 繁體: text shown through CSS attr() is not reached by lang.js's patches
 
 const DIR = 'assets/ai/sandtable/cg2d';
+const SEA_HEX = '0a4b6d'; // 地图四边的海色：装下（contain）时露出的边用这个填，看不出接缝
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'], seasonOf = (m) => Math.floor(m / 3);
 const FADE = 2.5; // seconds, with the UI's colours (ui.css .season-turning)
 const Z_MAX = PHONE ? 4 : 2; // the zoom runs from the whole board (1) to this; a phone's screen is small, so it may go nearer
@@ -157,17 +158,15 @@ export async function createStrategyFlat(ctx) {
   };
   const viewState = () => { const k = kMin * view.z; return { k, x: vw / 2 - view.cx * k, y: midY() - view.cy * k }; };
   const hold = () => Object.assign(view, held(view));
-  // A phone opens on the board filling the screen's width rather than whole (the whole board leaves its tags too small to tap);
-  // pinching out still reaches the whole board.
-  let homed = false;
-  const zHome = () => (PHONE ? clamp(Math.max(vw / (B.x1 - B.x0), vh / (B.y1 - B.y0)) / kMin, 1, Z_MAX) : 1);
+  // 固定视图：手机上打开就是整幅地图，不再自己放大到铺满（放大了就得拖）。
+  const zHome = () => 1;
   function layout() {
     if (asleep) return; // ready() lays it out for the window as it then is
     dpr = Math.min(FLAT_DPR, devicePixelRatio || 1); vw = innerWidth; vh = innerHeight;
     cv.width = vw * dpr; cv.height = vh * dpr; cv.style.width = `${vw}px`; cv.style.height = `${vh}px`;
-    // 铺满而不是装下（2026-12-17）：图片四边都是海、没有留白，所以按 cover 取最大缩放，画面永远盖满窗口、不再露出底色边条。
-    kMin = Math.max(vw / (B.x1 - B.x0), vh / (B.y1 - B.y0));
-    if (PHONE && !homed) { homed = true; view.z = goal.z = zHome(); }
+    // 固定视图（2026-12-17）：整幅地图装进窗口（contain），不拖动、不越界；露在四边的底色换成地图的海色，看不出接缝。
+    kMin = Math.min(vw / (B.x1 - B.x0), Math.max(1, vh - bar) / (B.y1 - B.y0));
+    if (PHONE) { view.z = goal.z = zHome(); }
     hold(); draw();
   }
   // From where the view can actually be, or a wish past the edge would swallow the next moves.
@@ -198,6 +197,16 @@ export async function createStrategyFlat(ctx) {
     goal.z = 1; drift = null;
   }
 
+  // 图最外一圈的海色：装下（contain）时露在四边的底色接着它，看着还是同一片海
+  const edgeOf = (pic) => {
+    const c = document.createElement('canvas'); c.width = 1; c.height = 1;
+    const cg = c.getContext('2d', { willReadFrequently: true });
+    const at = (sx, sy, sw, sh) => {
+      cg.clearRect(0, 0, 1, 1); cg.drawImage(pic, sx, sy, sw, sh, 0, 0, 1, 1);
+      const d = cg.getImageData(0, 0, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`;
+    };
+    return { t: at(0, 0, W, 3), b: at(0, H - 3, W, 3), l: at(0, 0, 3, H), r: at(W - 3, 0, 3, H) };
+  };
   // ---- The pictures: the one showing, those fading under it and the next season's stay decoded (about 44 MB each); the rest go.
   const pics = new Map(), loading = new Map();
   let want = seasonOf(start), trying = null, flying = null, snap = false, layers = []; // layers: bottom first; each { s, pic, t: 0…1 faded in }
@@ -210,7 +219,7 @@ export async function createStrategyFlat(ctx) {
       const regionPic = (r) => fetch(`${r.dir}/flat-${SEASONS[s]}.webp`).then((q) => { if (!q.ok) throw new Error(`${q.status}`); return q.blob(); }).then((b) => createImageBitmap(b));
       const ST = pack?.styles ?? [];
       loading.set(s, Promise.all([bitmap(SEASONS[s]), Promise.all(ST.map((st) => bitmap(st === 'han' ? `towns-${SEASONS[s]}` : `towns-${st}-${SEASONS[s]}`))), ...R.map(regionPic)])
-        .then(([p, t, ...rp]) => { if (asleep) { p.close(); t.forEach((b) => b.close()); rp.forEach((b) => b.close()); throw new Error('released'); } if (t.length) p.towns = Object.fromEntries(ST.map((st, i) => [st, t[i]])); if (rp.length) p.regions = rp; pics.set(s, p); return p; }).finally(() => loading.delete(s)));
+        .then(([p, t, ...rp]) => { if (asleep) { p.close(); t.forEach((b) => b.close()); rp.forEach((b) => b.close()); throw new Error('released'); } if (t.length) p.towns = Object.fromEntries(ST.map((st, i) => [st, t[i]])); if (rp.length) p.regions = rp; p.edge = edgeOf(p); pics.set(s, p); return p; }).finally(() => loading.delete(s)));
     }
     return loading.get(s);
   };
@@ -253,7 +262,18 @@ export async function createStrategyFlat(ctx) {
   function paintBase(c2, k, x, y, hex) {
     c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = 'high';
     c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1;
-    c2.fillStyle = `#${hex}`; c2.fillRect(0, 0, vw, vh);
+    // 装下（contain）时露在四边的部分：用同一张图放大压暗来续，不能是一条底色（否则就是"黑边"）
+    const iw = W * k, ih = H * k;
+    const top = Math.max(0, y), bot = Math.max(0, vh - (y + ih)), lf = Math.max(0, x), rt = Math.max(0, vw - (x + iw));
+    c2.fillStyle = `#${SEA_HEX}`; c2.fillRect(0, 0, vw, vh);
+    if ((top > 0 || bot > 0 || lf > 0 || rt > 0) && layers.length) {
+      // 画外：把同一张图放大铺满、压暗，当作"地图继续画下去"的暗处
+      const bs = Math.max(vw / (W * k), vh / (H * k)) * 1.06, bw = W * k * bs, bh = H * k * bs;
+      c2.filter = 'blur(22px)';
+      c2.drawImage(layers.at(-1).pic, (vw - bw) / 2, (vh - bh) / 2, bw, bh);
+      c2.filter = 'none';
+      c2.fillStyle = 'rgba(10,14,18,0.55)'; c2.fillRect(0, 0, vw, vh);
+    }
     for (const { pic, t } of layers) {
       c2.globalAlpha = t * t * (3 - 2 * t); c2.drawImage(pic, x, y, W * k, H * k);
       pic.regions?.forEach((rp, i) => { const [rx, ry, rw, rh] = R[i].flat.rect; c2.drawImage(rp, x + rx * k, y + ry * k, rw * k, rh * k); });
@@ -365,7 +385,7 @@ export async function createStrategyFlat(ctx) {
       // strips that the cached frame no longer reaches, so draw the current picture underneath those.
       const covers = dx <= 0.5 && right >= vw - 0.5 && dy <= 0.5 && bottom >= vh - 0.5;
       if (!covers) { paintBase(g, k, x, y, hex); paintWet(g, wet); }
-      else { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = `#${hex}`; g.fillRect(0, 0, vw, vh); }
+      else { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = `#${SEA_HEX}`; g.fillRect(0, 0, vw, vh); }
       g.imageSmoothingQuality = 'medium';
       const source = zooming ? smallFrame() : under;
       const scaleX = s * under.width / source.width, scaleY = s * under.height / source.height;
