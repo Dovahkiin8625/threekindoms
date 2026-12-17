@@ -86,7 +86,10 @@ const throughCity = (pts, A, B) => { // 从别的城头上碾过去
 };
 
 // 短的路优先，它最像"相邻两城"，最该是直的
-const list = board.roads.map((rd, i) => ({ rd, i, A: cities[rd.a], B: cities[rd.b] }))
+const list = board.roads.map((rd, i) => {
+  const seaShare = (rd.sea ?? []).filter(Boolean).length / Math.max(1, rd.sea?.length ?? 1);
+  return { rd, i, A: cities[rd.a], B: cities[rd.b], seaLane: seaShare > 0.15 }; // 原本就走水路的（如辽东–青州）才标海，其余过河过湖都当桥
+})
   .map((e) => ({ ...e, L: Math.hypot(e.B.cx - e.A.cx, e.B.cy - e.A.cy) }))
   .sort((x, y) => x.L - y.L);
 
@@ -117,7 +120,7 @@ for (const e of list) {
   const pts = best.pts;
   if (best.d === 0) straight++; else if (best.n === 0) bent++; else bad++;
   e.rd.p = pts.flatMap(([x, y]) => [+x.toFixed(1), +y.toFixed(1)]);
-  e.rd.sea = pts.map(([x, y]) => (seaAt(x, y) ? 1 : 0));
+  e.rd.sea = e.seaLane ? pts.map(([x, y]) => (seaAt(x, y) ? 1 : 0)) : pts.map(() => 0);
   for (let i = 0; i < pts.length - 1; i++) addSeg(seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]), e.i);
 }
 writeFileSync(OUT, JSON.stringify(board));
