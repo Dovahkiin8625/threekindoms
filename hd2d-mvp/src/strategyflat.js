@@ -410,7 +410,10 @@ export async function createStrategyFlat(ctx) {
 
   // ---- Owners' tint: a transparent colour grid over the existing seasonal pictures; land/sea is stored independently
   // of the old distance falloff, whose zero also covered land far from any city.
-  const T = board.tint, TW0 = T.territory?.w ?? T.w, TH0 = T.territory?.h ?? T.h, GX = W / TW0, GY = H / TH0;
+  // The ownership grid: one baked from this picture's own coast (territoryPicture, tools/bake_flat_land.mjs) when it is
+  // there, else the 3D board's projection — whose sea is the sand table's, not the picture's, so its wash ran out over
+  // the water once the flat map was redrawn.
+  const T = board.tint, TG = T.territoryPicture ?? T.territory, TW0 = TG?.w ?? T.w, TH0 = TG?.h ?? T.h, GX = W / TW0, GY = H / TH0;
   // With regions the grid takes in each region's land, on the same cells (the bake snaps its window to them): UX0, UY0 the grid's
   // first cell on the original's, TX, TY its corner in picture px, TWD × THD its size. Without, the original grid as it is.
   const UX0 = Math.min(0, ...R.map((r) => r.flat.cell[0])), UY0 = Math.min(0, ...R.map((r) => r.flat.cell[1]));
@@ -431,9 +434,9 @@ export async function createStrategyFlat(ctx) {
   function initTint() {
     if (tintCells) return;
     let cells = new Int16Array(TW0 * TH0);
-    if (T.territory) {
-      const packed = atob(T.territory.city);
-      if (T.territory.encoding === 'rle8') {
+    if (TG) {
+      const packed = atob(TG.city);
+      if (TG.encoding === 'rle8') {
         let at = 0; if (packed.length % 2) throw new Error('flat territory runs are incomplete');
         for (let i = 0; i < packed.length; i += 2) {
           const value = packed.charCodeAt(i) - 1, length = packed.charCodeAt(i + 1);
