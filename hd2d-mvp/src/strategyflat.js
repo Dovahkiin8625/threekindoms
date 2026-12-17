@@ -22,9 +22,8 @@ const Z_MAX = PHONE ? 4 : 2; // the zoom runs from the whole board (1) to this; 
 const KEEP_REST_MS = 700, KEEP_MIN_COVERAGE = 0.75, KEEP_MAX_SCALE = 1.5;
 const KEEP_MIN_ZOOM_COVERAGE = 1 / 3;
 const PAN_UNIT = 110; // picture px per world unit of the 3D board: WASD moves at about the 3D map's pace
-// The HUD floats over the map: zoomed in, the view may run this many screen px past the board's edge, so a city by the frame can come out from under
-// the city panel (x) or the command dock (y). A narrow window's panel is the widest thing to clear.
-const SLACK_X = 360, SLACK_Y = 150;
+// The HUD floats over the map. The view used to run a few screen px past the board's edge so a city by the frame could come out from under
+// the city panel, but that showed the background as a black band wherever the picture's edge entered the window, so the picture stays whole.
 const FOCUS = new THREE.Vector3();
 // The bake's view of the board: a world unit across (PAN_UNIT), foreshortened down the picture, and how far up the picture a world unit of height goes.
 const DOWN = 0.85, UP = 0.5;
@@ -138,12 +137,12 @@ export async function createStrategyFlat(ctx) {
   // board allows (a city's focus at the whole board): held() is what the window can show of it, and the wish applies once zoomed in.
   let vw = 1, vh = 1, dpr = 1, kMin = 1, asleep = false; // asleep: under the other map, release() to ready()
   const view = { z: 1, cx: (B.x0 + B.x1) / 2, cy: (B.y0 + B.y1) / 2 }, goal = { ...view };
-  // What overflows the window is all the play an axis has, so the slack opens up with the zoom instead of at a step, and a board that fits stays centred.
-  const axis = (c, half, a, b, slack) => {
+  // What overflows the window is all the play an axis has, so the board that fits stays centred. No slack (2026-12-17): the picture is
+  // drawn over a plain background colour, so letting an edge come inside the window would show that colour as a black band while dragging.
+  const axis = (c, half, a, b) => {
     const over = b - a - half * 2;
     if (over <= 0) return (a + b) / 2;
-    const s = Math.min(slack, over);
-    return clamp(c, a + half - s, b - half + s);
+    return clamp(c, a + half, b - half);
   };
   // Phone (2026-11-17): the top bar takes `bar` px off the top of the window (ctx.hudTop, eased in update()), and the north's towns
   // went under it. The view's middle is the middle of what is left, and the board's north edge stops at the bar's foot.
@@ -154,7 +153,7 @@ export async function createStrategyFlat(ctx) {
   const northEdge = (k) => (bar > 0 && northTag ? Math.min(B.y0, northTag.y - northTag.h / k) : B.y0);
   const held = (v) => {
     const k = kMin * v.z;
-    return { cx: axis(v.cx, vw / 2 / k, B.x0, B.x1, SLACK_X / k), cy: axis(v.cy, (vh - bar) / 2 / k, northEdge(k), B.y1, SLACK_Y / k) };
+    return { cx: axis(v.cx, vw / 2 / k, B.x0, B.x1), cy: axis(v.cy, (vh - bar) / 2 / k, northEdge(k), B.y1) };
   };
   const viewState = () => { const k = kMin * view.z; return { k, x: vw / 2 - view.cx * k, y: midY() - view.cy * k }; };
   const hold = () => Object.assign(view, held(view));
