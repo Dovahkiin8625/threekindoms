@@ -29,7 +29,7 @@ const FOCUS = new THREE.Vector3();
 // The bake's view of the board: a world unit across (PAN_UNIT), foreshortened down the picture, and how far up the picture a world unit of height goes.
 const DOWN = 0.85, UP = 0.5;
 // As the 3D map's rings (RINGS, in cityReach, which is the board's rx and ry) and its 道路 overview's ribbons and dashes, in world units.
-const RINGS = { hover: [0.76, 0.94], sel: [0.9, 1.1], cand: [0.82, 1.08] }, ROAD = 0.072 * PAN_UNIT, ROAD_EDGE = 0.15 * PAN_UNIT, DASH = 0.12 * PAN_UNIT;
+const RINGS = { hover: [0.76, 0.94], sel: [0.9, 1.1], cand: [0.82, 1.08] }, ROAD = 0.042 * PAN_UNIT, ROAD_EDGE = 0.075 * PAN_UNIT, DASH = 0.10 * PAN_UNIT;
 const CLEAR = 0.62; // the roads end at the walls: in 3D the town stands in front of them, here they would lie across its roofs
 // The cloth's world width (a little over the 3D plane's up close: this view never gets as near), the least it shows in screen px, and how far its pole goes down the picture.
 // It hangs taller than the 3D plane looks from above, where a flat view would leave a sliver.
@@ -565,52 +565,75 @@ export async function createStrategyFlat(ctx) {
     if (!roadPaths) makeRoadPaths();
     const { land, sea } = roadPaths;
     g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash([]);
-    g.strokeStyle = '#2a1606'; g.globalAlpha = 0.55; g.lineWidth = ROAD_EDGE; g.stroke(land);
-    g.strokeStyle = '#ffd878'; g.globalAlpha = 0.95; g.lineWidth = ROAD; g.stroke(land);
+    g.strokeStyle = '#2a1606'; g.globalAlpha = 0.32; g.lineWidth = ROAD_EDGE; g.stroke(land);
+    g.strokeStyle = '#ffd878'; g.globalAlpha = 0.92; g.lineWidth = ROAD; g.stroke(land);
     g.lineCap = 'butt'; g.setLineDash([DASH, DASH]);
-    g.strokeStyle = '#2a1606'; g.globalAlpha = 0.5; g.lineWidth = ROAD_EDGE; g.stroke(sea);
+    g.strokeStyle = '#2a1606'; g.globalAlpha = 0.42; g.lineWidth = ROAD_EDGE; g.stroke(sea);
     g.strokeStyle = '#e8f4ff'; g.globalAlpha = 0.95; g.lineWidth = ROAD; g.stroke(sea);
     g.setLineDash([]); g.globalAlpha = 1;
   }
 
-  // ---- The selected city's roads: beads spaced as the 3D map's along each road from this city out, a wave running down them (sin(time * 6 - t * 3)). Worked out once per selection.
-  let flow = [];
+  // ---- The selected city's roads: its own roads lit up and a light running out along them toward the neighbours, so the choice reads at a glance. Built once per selection.
+  let flow = [], flowPath = null;
   function makeFlow(cid) {
-    flow = [];
+    flow = []; flowPath = null;
     if (cid == null) return;
+    const p = new Path2D();
     for (const r of board.roads) {
       if (r.a !== cid && r.b !== cid) continue;
       const n = r.p.length / 2, at = (k) => (r.a === cid ? k : n - 1 - k) * 2, other = cities[r.a === cid ? r.b : r.a], home = cities[cid];
-      let run = 0, next = 0.3;
-      for (let k = 1; k < n - 5; k++) {
+      let run = 0, next = 0.3, pen = false;
+      for (let k = 1; k < n; k++) {
         const [px, py, x, y] = [r.p[at(k - 1)], r.p[at(k - 1) + 1], r.p[at(k)], r.p[at(k) + 1]];
         run += Math.hypot(x - px, (y - py) / DOWN) / PAN_UNIT;
+        // the glow starts a little outside the walls, or every road of the town lights up in one bright blob at the hub
+        const cut = Math.hypot((x - home.cx) / home.rx, (y - home.cy) / home.ry) < 1.5 || insideTown(other, x, y);
+        if (cut) { pen = false; continue; }
+        if (!pen) { p.moveTo(px, py); pen = true; }
+        p.lineTo(x, y);
         if (run < next) continue;
         next += 0.18;
-        if (!insideTown(home, x, y) && !insideTown(other, x, y)) flow.push({ x, y, t: run });
+        flow.push({ x, y, t: run });
       }
     }
+    flowPath = p;
   }
   const BEADS = [[0.72, []], [0.82, []], [0.92, []], [1, []]]; // by the wave's height: a handful of fills a frame, not one per bead
   function drawFlow(k, x, y) {
-    if (!flow.length) return;
+    if (!flowPath) return;
+    g.setTransform(dpr * k, 0, 0, dpr * k, dpr * x, dpr * y); // world units from here on, so the lights sit on the road at any zoom
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    const w = ROAD; // the road's own width, as the underlay drew it
+    // 1. the road itself glows: a wide warm halo, then a brighter core, both additive so the picture under it stays readable
+    g.globalCompositeOperation = 'lighter';
+    g.setLineDash([]);
+    g.strokeStyle = '#ff9d2e'; g.globalAlpha = 0.12; g.lineWidth = w * 2.2; g.stroke(flowPath);
+    g.strokeStyle = '#ffd36a'; g.globalAlpha = 0.22; g.lineWidth = w * 1.5; g.stroke(flowPath);
+    g.strokeStyle = '#fff2c4'; g.globalAlpha = 0.38; g.lineWidth = w * 0.9; g.stroke(flowPath);
+    // 2. light running out from the city: dashes of its own length, so the gap and the run stay in step
+    g.strokeStyle = '#fffbe8'; g.globalAlpha = 0.85; g.lineWidth = w * 1.05;
+    g.setLineDash([w * 3.2, w * 9]);
+    g.lineDashOffset = -time * PAN_UNIT * 1.1;
+    g.stroke(flowPath);
+    g.setLineDash([]); g.lineDashOffset = 0;
+    // 3. and a few sparks where the light passes, small next to the road's own width
     for (const b of BEADS) b[1].length = 0;
-    const r = Math.max(1.5, 5.5 * k), lift = 0.08 * PAN_UNIT * UP * k;
-    g.beginPath();
+    const r = w * 1.15;
     for (const b of flow) {
-      const wave = Math.max(0, Math.sin(time * 6 - b.t * 3)), px = b.x * k + x, py = b.y * k + y - wave * lift, R = r * (1 + 0.4 * wave);
-      if (px < -9 || py < -9 || px > vw + 9 || py > vh + 9) continue;
-      g.moveTo(px + R + 1, py); g.arc(px, py, R + 1, 0, Math.PI * 2); // a dark edge, or gold on snow and sand is lost
+      const wave = Math.max(0, Math.sin(time * 5 - b.t * 2.4));
+      const px = b.x, py = b.y - wave * 4, R = r * (0.7 + 0.6 * wave);
+      if (px * k + x < -9 || py * k + y < -9 || px * k + x > vw + 9 || py * k + y > vh + 9) continue;
       BEADS[Math.min(3, Math.floor(wave * 4))][1].push(px, py, R);
     }
-    g.fillStyle = '#2a1606'; g.globalAlpha = 0.38; g.fill();
-    g.fillStyle = '#ffe080';
+    g.fillStyle = '#fff6d0';
     for (const [alpha, list] of BEADS) {
-      g.beginPath(); g.globalAlpha = alpha;
+      if (!list.length) continue;
+      g.beginPath(); g.globalAlpha = alpha * 0.9;
       for (let i = 0; i < list.length; i += 3) { g.moveTo(list[i] + list[i + 2], list[i + 1]); g.arc(list[i], list[i + 1], list[i + 2], 0, Math.PI * 2); }
       g.fill();
     }
-    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); // back to the live layer's screen px
   }
 
   // ---- The rings, at the 3D map's sizes and beat. The picture is brighter than a lit board, snow above all, where a glow alone goes unseen: each lies on a thin dark band.
@@ -957,3 +980,4 @@ export async function createStrategyFlat(ctx) {
   draw();
   return api;
 }
+
