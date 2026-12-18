@@ -1998,3 +1998,18 @@ body.phone .ch-tbl { max-height: 46vh; overflow: auto; }
 body.phone .ch-tbl .ch-tr { min-width: 460px; }
 .ch-row .ch-in { max-width: 420px; }
 
+
+/* 修改器详情页: 左边是人像与身份, 右边按组排成两列的表单 */
+.ch-sheet { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
+.ch-side { display: flex; flex-direction: column; gap: 6px; }
+.ch-pic { aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--hud-line); background: #0b0d0f; }
+.ch-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+.ch-side .ch-name { font: 400 20px/1.3 var(--serif); letter-spacing: .12em; color: var(--gold); }
+.ch-side .ch-meta { font: 400 12px/1.5 var(--hud-mono); color: var(--hud-dim); }
+.ch-side .ch-back { margin-top: 6px; }
+.ch-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.ch-fields .ch-row { grid-template-columns: 76px minmax(0, 1fr); }
+body.phone .ch-sheet { grid-template-columns: 1fr; }
+body.phone .ch-side { flex-direction: row; flex-wrap: wrap; align-items: center; }
+body.phone .ch-pic { width: 96px; aspect-ratio: 3 / 4; }
+body.phone .ch-fields { grid-template-columns: 1fr; }

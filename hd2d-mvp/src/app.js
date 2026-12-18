@@ -1667,13 +1667,15 @@ function openCheats() {
         c.officers.push(id); if (g.visits) delete g.visits[id]; paint(); backSync(); } }, t('ui.cheat_bring')));
     return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' },
       crumb(cityName(cid), factionName(c.faction), () => { cityOpen = false; paint(); }),
-      sel_('ui.cheat_owner', owner, c.faction, (v) => { c.faction = Number(v); }),
-      num('ui.cheat_gold', c.gold, (v) => { c.gold = v; }), num('ui.cheat_rice', c.rice, (v) => { c.rice = v; }),
-      num('ui.cheat_pop', c.pop, (v) => { c.pop = v; }), num('ui.cheat_land', c.land, (v) => { c.land = v; }),
-      num('ui.cheat_industry', c.industry, (v) => { c.industry = v; }), num('ui.cheat_gov', c.gov, (v) => { c.gov = v; }, 0, 100),
-      num('ui.cheat_disaster', c.disaster, (v) => { c.disaster = v; }, 0, 100), num('ui.cheat_reserve', c.reserve, (v) => { c.reserve = v; }),
-      num('ui.cheat_treasure', c.treasure, (v) => { c.treasure = v; }, 0, 99),
-      num('ui.cheat_cap', cityCap(), (v) => { setCheat('cap', v); }, 1, 30),
+      h('div', { class: 'ch-sect' }, t('ui.cheat_sec_city'),
+        h('div', { class: 'ch-fields' },
+          sel_('ui.cheat_owner', owner, c.faction, (v) => { c.faction = Number(v); }),
+          num('ui.cheat_cap', cityCap(), (v) => { setCheat('cap', v); }, 1, 30),
+          num('ui.cheat_gold', c.gold, (v) => { c.gold = v; }), num('ui.cheat_rice', c.rice, (v) => { c.rice = v; }),
+          num('ui.cheat_pop', c.pop, (v) => { c.pop = v; }), num('ui.cheat_land', c.land, (v) => { c.land = v; }),
+          num('ui.cheat_industry', c.industry, (v) => { c.industry = v; }), num('ui.cheat_gov', c.gov, (v) => { c.gov = v; }, 0, 100),
+          num('ui.cheat_disaster', c.disaster, (v) => { c.disaster = v; }, 0, 100), num('ui.cheat_reserve', c.reserve, (v) => { c.reserve = v; }),
+          num('ui.cheat_treasure', c.treasure, (v) => { c.treasure = v; }, 0, 99))),
       h('div', { class: 'ch-sect' }, t('ui.cheat_facilities'), facs),
       h('div', { class: 'ch-sect' }, t('ui.cheat_shop'), shop),
       h('div', { class: 'ch-sect' }, t('ui.cheat_officers'), mates, bring)));
@@ -1708,32 +1710,47 @@ function openCheats() {
         h('span', { class: 'ch-td' }, name(o.id)), h('span', { class: 'ch-td' }, get(o, 'faction')), h('span', { class: 'ch-td' }, get(o, 'city')),
         ...['hp', 'war', 'int', 'virtue', 'loyalty', 'soldiers'].map((k) => h('span', { class: 'ch-td num' }, String(o[k] ?? 0))))));
   };
+  // A sheet, not a stack: his picture and who he is on the left, the numbers in two columns on the right, grouped
+  // by what they are (能力 / 兵装 / 身份) so the eye lands on the part being changed.
   const officerForm = () => {
     const o = oid != null ? g.officers[oid] : null;
-    if (!o) return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' }, crumb('', '', () => { officerOpen = false; paint(); })));
+    const back = () => { officerOpen = false; paint(); };
+    if (!o) return h('div', { class: 'ch-sheet' }, h('div', { class: 'ch-side' }, h('button', { class: 'ch-back', onclick: back }, `‹ ${t('ui.cheat_back')}`)));
     const hpMax = G.maxHp(o);
     const eqOpts = (pack) => [[-1, t('ui.cheat_none_equip')], ...pack.map((e) => [e.id, G.equipName(e.id)])];
     const cityOpts = [[-1, t('ui.cheat_nowhere')], ...g.cities.map((q) => [q.id, cityName(q.id)])];
     const cur = G.officerCity(g, oid);
-    return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' },
-      crumb(name(oid), o.status === 3 ? t('ui.cheat_status_dead') : (cur ? cityName(cur.id) : t('ui.cheat_nowhere')), () => { officerOpen = false; paint(); }),
-      num('ui.cheat_hpmax', hpMax, (v) => { o.maxHp = v; if (o.hp > v) o.hp = v; }),
-      num('ui.cheat_hp', o.hp, (v) => { o.hp = v; }),
-      num('ui.cheat_war', o.war, (v) => { o.war = v; }, 0, 100), num('ui.cheat_int', o.int, (v) => { o.int = v; }, 0, 100),
-      num('ui.cheat_virtue', o.virtue, (v) => { o.virtue = v; }, 0, 100), num('ui.cheat_loyalty', o.loyalty, (v) => { o.loyalty = v; }, 0, 100),
-      num('ui.cheat_exp', o.exp, (v) => { o.exp = v; }), num('ui.cheat_level', o.level, (v) => { o.level = v; }, 1, 9),
-      num('ui.cheat_soldiers', o.soldiers, (v) => { o.soldiers = v; }),
-      sel_('ui.cheat_army', CHEAT_ARMIES.map(([k, key]) => [k, t(key)]), o.army, (v) => { o.army = v; }),
-      sel_('ui.cheat_weapon', eqOpts(weapons), o.weapon ?? -1, (v) => { o.weapon = Number(v) < 0 ? null : Number(v); }),
-      sel_('ui.cheat_armor', eqOpts(armors), o.armor == null ? -1 : o.armor + 24, (v) => { o.armor = Number(v) < 0 ? null : Number(v) - 24; }),
-      sel_('ui.cheat_status', CHEAT_STATUS.map(([v, key]) => [v, t(key)]), o.status, (v) => { o.status = Number(v); }),
-      sel_('ui.cheat_city_of', cityOpts, cur ? cur.id : -1, (v) => {
-        const to = Number(v); const from = G.officerCity(g, oid);
-        if (from) from.officers = from.officers.filter((x) => x !== oid);
-        if (to >= 0) { g.cities[to].officers.push(oid); if (o.status === 0 || o.status === 1) o.status = 2; }
-      }),
-      num('ui.cheat_death', o.death ?? D.officers[oid]?.death ?? 0, (v) => { o.death = v; }, 0, 300),
-      num('ui.cheat_appear', o.year ?? D.officers[oid]?.year ?? 0, (v) => { o.year = v; }, 0, 300)));
+    return h('div', { class: 'ch-sheet' },
+      h('div', { class: 'ch-side' },
+        h('div', { class: 'ch-pic' }, figure(oid)),
+        h('div', { class: 'ch-name' }, name(oid)),
+        h('div', { class: 'ch-meta' }, sideOf(o)),
+        h('div', { class: 'ch-meta' }, cur ? cityName(cur.id) : t('ui.cheat_nowhere')),
+        h('button', { class: 'ch-back', onclick: back }, `‹ ${t('ui.cheat_back')}`)),
+      h('div', { class: 'ch-form' },
+        h('div', { class: 'ch-sect' }, t('ui.cheat_sec_stats'),
+          h('div', { class: 'ch-fields' },
+            num('ui.cheat_hpmax', hpMax, (v) => { o.maxHp = v; if (o.hp > v) o.hp = v; }),
+            num('ui.cheat_hp', o.hp, (v) => { o.hp = v; }),
+            num('ui.cheat_war', o.war, (v) => { o.war = v; }, 0, 100), num('ui.cheat_int', o.int, (v) => { o.int = v; }, 0, 100),
+            num('ui.cheat_virtue', o.virtue, (v) => { o.virtue = v; }, 0, 100), num('ui.cheat_loyalty', o.loyalty, (v) => { o.loyalty = v; }, 0, 100),
+            num('ui.cheat_exp', o.exp, (v) => { o.exp = v; }), num('ui.cheat_level', o.level, (v) => { o.level = v; }, 1, 9),
+            num('ui.cheat_soldiers', o.soldiers, (v) => { o.soldiers = v; }))),
+        h('div', { class: 'ch-sect' }, t('ui.cheat_sec_gear'),
+          h('div', { class: 'ch-fields' },
+            sel_('ui.cheat_army', CHEAT_ARMIES.map(([k, key]) => [k, t(key)]), o.army, (v) => { o.army = v; }),
+            sel_('ui.cheat_weapon', eqOpts(weapons), o.weapon ?? -1, (v) => { o.weapon = Number(v) < 0 ? null : Number(v); }),
+            sel_('ui.cheat_armor', eqOpts(armors), o.armor == null ? -1 : o.armor + 24, (v) => { o.armor = Number(v) < 0 ? null : Number(v) - 24; }))),
+        h('div', { class: 'ch-sect' }, t('ui.cheat_sec_post'),
+          h('div', { class: 'ch-fields' },
+            sel_('ui.cheat_status', CHEAT_STATUS.map(([v, key]) => [v, t(key)]), o.status, (v) => { o.status = Number(v); }),
+            sel_('ui.cheat_city_of', cityOpts, cur ? cur.id : -1, (v) => {
+              const to = Number(v); const from = G.officerCity(g, oid);
+              if (from) from.officers = from.officers.filter((x) => x !== oid);
+              if (to >= 0) { g.cities[to].officers.push(oid); if (o.status === 0 || o.status === 1) o.status = 2; }
+            }),
+            num('ui.cheat_death', o.death ?? D.officers[oid]?.death ?? 0, (v) => { o.death = v; }, 0, 300),
+            num('ui.cheat_appear', o.year ?? D.officers[oid]?.year ?? 0, (v) => { o.year = v; }, 0, 300)))));
   };
   const warPanel = () => {
     const f = warCtx?.field;
