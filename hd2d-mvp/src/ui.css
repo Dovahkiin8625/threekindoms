@@ -1972,3 +1972,29 @@ body.phone .ch-pane { grid-template-columns: 1fr; }
 body.phone .ch-list { max-height: 160px; }
 .ch-pane.solo { grid-template-columns: minmax(0, 1fr); }
 .ch-pane.solo .ch-chks { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+/* 修改器列表页: 数值表格, 点表头排序, 点行进详情 */
+.ch-tbl { display: flex; flex-direction: column; max-height: min(56vh, 520px); overflow: hidden auto; border-top: 1px solid var(--hud-line); }
+.ch-tr { display: grid; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 6px 10px; background: none; border: 0; border-bottom: 1px solid var(--hud-line-2);
+  border-radius: 0; box-shadow: none; text-align: left; font: 400 13px/1.5 var(--serif); color: var(--ink); }
+.ch-tbl.city .ch-tr { grid-template-columns: minmax(76px, 1.2fr) 66px repeat(6, minmax(0, 1fr)); }
+.ch-tbl.officer .ch-tr { grid-template-columns: minmax(92px, 1.3fr) 74px 78px repeat(6, minmax(0, 1fr)); }
+button.ch-tr { cursor: pointer; }
+button.ch-tr:hover { background: #ffffff08; }
+button.ch-tr.on { background: #ffffff0d; color: #fff; box-shadow: inset 2px 0 0 var(--gold); }
+.ch-th { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; text-align: left;
+  font: 400 11px/1.4 var(--hud-mono); letter-spacing: .08em; color: var(--hud-dim); white-space: nowrap; }
+.ch-th:hover { color: #fff; }
+.ch-th.on { color: var(--gold); }
+.ch-td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-td.num { text-align: right; font-family: var(--hud-mono); font-variant-numeric: tabular-nums; }
+.ch-crumb { display: flex; align-items: baseline; gap: 12px; padding: 4px 6px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--hud-line); }
+.ch-crumb b { font: 400 16px/1.3 var(--serif); letter-spacing: .12em; color: var(--gold); }
+.ch-crumb .ch-note { font: 400 12px/1.4 var(--hud-mono); color: var(--hud-dim); }
+.ch-back { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; font: 400 12px/1.4 var(--hud-mono); color: var(--hud-dim); }
+.ch-back:hover { color: #fff; }
+.ch-search { max-width: 280px; }
+body.phone .ch-tbl { max-height: 46vh; overflow: auto; }
+body.phone .ch-tbl .ch-tr { min-width: 460px; }
+.ch-row .ch-in { max-width: 420px; }
+

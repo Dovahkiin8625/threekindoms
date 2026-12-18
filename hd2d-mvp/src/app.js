@@ -1599,6 +1599,21 @@ function openCheats() {
   let tab = 'city';
   let cid = sel != null && g.cities[sel] ? sel : g.factions[g.player].city;
   let oid = g.cities[cid].officers[0] ?? null, filter = '';
+  // Each of the two lists opens first and a row opens its form (返回 goes back); the column heads sort, ▲ 升 ▼ 降.
+  let cityOpen = false, officerOpen = false;
+  const cSort = { key: 'id', dir: 1 }, oSort = { key: 'id', dir: 1 };
+  const sortBy = (sort, key) => { sort.dir = sort.key === key ? -sort.dir : 1; sort.key = key; };
+  const sortMark = (sort, key) => (sort.key === key ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
+  const bySort = (arr, sort, get) => arr.slice().sort((a, b) => {
+    const x = get(a, sort.key), y = get(b, sort.key);
+    const r = typeof x === 'string' || typeof y === 'string' ? String(x).localeCompare(String(y), 'zh') : (x ?? 0) - (y ?? 0);
+    return r * sort.dir;
+  });
+  const headRow = (cols, sort) => h('div', { class: 'ch-tr' }, ...cols.map(([key, label]) => h('button', {
+    class: 'ch-th' + (sort.key === key ? ' on' : ''), onclick: () => { sortBy(sort, key); paint(); } }, t(label) + sortMark(sort, key))));
+  // A form's head: 返回 to the list, then whose form this is and its one-word state.
+  const crumb = (title, note, back) => h('div', { class: 'ch-crumb' },
+    h('button', { class: 'ch-back', onclick: back }, `‹ ${t('ui.cheat_back')}`), h('b', {}, title), note ? h('span', { class: 'ch-note' }, note) : null);
   const body = h('div', { class: 'ch-body' });
   const bar = h('div', { class: 'ch-tabs', role: 'tablist' });
   const head = h('div', { class: 'ch-head' }, h('span', { class: 'ch-hint' }, t('ui.cheat_hint')));
@@ -1614,16 +1629,29 @@ function openCheats() {
   // 命令书锁定 turned on tops this month's books up at once, not only from the next month on.
   const tgl = (key, label) => chk(label, cheats()[key], (v) => { setCheat(key, v); if (key === 'books' && v && g) g.books = 99; backSync(); });
 
-  const cityPanel = () => {
-    const c = g.cities[cid], list = h('div', { class: 'ch-list' });
-    for (const q of g.cities) list.append(h('button', { class: 'ch-item' + (q.id === cid ? ' on' : ''), onclick: () => { cid = q.id; oid = q.officers[0] ?? null; paint(); } },
-      h('span', {}, cityName(q.id)), h('small', {}, factionName(q.faction))));
+  // ---------- 城池 ----------
+  // The list first: every city with its owner and numbers, a column head sorts it. A row opens the city's form.
+  const cityPage = () => {
+    const cols = [['id', 'ui.cheat_t_city'], ['faction', 'ui.cheat_t_faction'], ['gold', 'ui.cheat_gold'], ['rice', 'ui.cheat_rice'],
+      ['pop', 'ui.cheat_pop'], ['land', 'ui.cheat_land'], ['industry', 'ui.cheat_industry'], ['men', 'ui.cheat_t_men']];
+    const get = (q, key) => (key === 'id' ? cityName(q.id) : key === 'faction' ? factionName(q.faction) : key === 'men' ? q.officers.length : q[key]);
+    return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-tbl city' }, headRow(cols, cSort),
+      ...bySort(g.cities, cSort, get).map((q) => h('button', { class: 'ch-tr' + (q.id === cid ? ' on' : ''), onclick: () => { cid = q.id; oid = q.officers[0] ?? null; cityOpen = true; paint(); } },
+        h('span', { class: 'ch-td' }, cityName(q.id)), h('span', { class: 'ch-td' }, factionName(q.faction)),
+        ...['gold', 'rice', 'pop', 'land', 'industry'].map((k) => h('span', { class: 'ch-td num' }, String(q[k]))),
+        h('span', { class: 'ch-td num' }, String(q.officers.length))))));
+  };
+  const cityForm = () => {
+    const c = g.cities[cid], dc = D.cities[cid];
     const owner = [...g.factions.map((f) => [f.id, factionName(f.id)]), [G.NONE, t('ui.cheat_none')]];
+    // 设施和货架都按这座城现在的样子勾（游戏里查的也是 D.cities 的这两张表）：写回时两边一起改。
+    const fac = (k) => (dc.facilities ?? {})[k];
     const facs = h('div', { class: 'ch-chks' }, ...[['weapons', 'ui.cheat_fac_weapons'], ['school', 'ui.cheat_fac_school'], ['market', 'ui.cheat_fac_market'], ['hospital', 'ui.cheat_fac_hospital']]
-      .map(([k, key]) => chk(t(key), c.facilities?.[k], (v) => { (c.facilities ??= {})[k] = v; })));
-    const shop = h('div', { class: 'ch-shop' }, ...eqs.map((e) => chk(G.equipName(e.id), c.shop?.includes(e.id), (v) => {
-      c.shop ??= [];
-      if (v) { if (!c.shop.includes(e.id)) c.shop.push(e.id); } else c.shop = c.shop.filter((x) => x !== e.id);
+      .map(([k, key]) => chk(t(key), fac(k), (v) => { (dc.facilities ??= {})[k] = v; if (c.facilities) c.facilities[k] = v; })));
+    const shelf = (id) => (dc.shop ?? []).includes(id);
+    const shop = h('div', { class: 'ch-shop' }, ...eqs.map((e) => chk(G.equipName(e.id), shelf(e.id), (v) => {
+      const put = (list) => { const it = list.includes(e.id); if (v && !it) list.push(e.id); return v ? list : list.filter((x) => x !== e.id); };
+      dc.shop = put(dc.shop ?? []); if (c.shop) c.shop = put(c.shop);
     })));
     const mates = h('div', { class: 'ch-mates' }, ...c.officers.map((id) => h('div', { class: 'ch-mate' },
       h('span', {}, name(id)),
@@ -1637,34 +1665,58 @@ function openCheats() {
       h('button', { class: 'btn', onclick: () => { const s = body.querySelector('#ch-bring'); const id = Number(s?.value); if (id == null || Number.isNaN(id)) return;
         const from = G.officerCity(g, id); if (from) from.officers = from.officers.filter((x) => x !== id);
         c.officers.push(id); if (g.visits) delete g.visits[id]; paint(); backSync(); } }, t('ui.cheat_bring')));
-    return h('div', { class: 'ch-pane' }, list,
-      h('div', { class: 'ch-form' },
-        sel_('ui.cheat_owner', owner, c.faction, (v) => { c.faction = Number(v); }),
-        num('ui.cheat_gold', c.gold, (v) => { c.gold = v; }), num('ui.cheat_rice', c.rice, (v) => { c.rice = v; }),
-        num('ui.cheat_pop', c.pop, (v) => { c.pop = v; }), num('ui.cheat_land', c.land, (v) => { c.land = v; }),
-        num('ui.cheat_industry', c.industry, (v) => { c.industry = v; }), num('ui.cheat_gov', c.gov, (v) => { c.gov = v; }, 0, 100),
-        num('ui.cheat_disaster', c.disaster, (v) => { c.disaster = v; }, 0, 100), num('ui.cheat_reserve', c.reserve, (v) => { c.reserve = v; }),
-        num('ui.cheat_treasure', c.treasure, (v) => { c.treasure = v; }, 0, 99),
-        num('ui.cheat_cap', cityCap(), (v) => { setCheat('cap', v); }, 1, 30),
-        h('div', { class: 'ch-sect' }, t('ui.cheat_facilities'), facs),
-        h('div', { class: 'ch-sect' }, t('ui.cheat_shop'), shop),
-        h('div', { class: 'ch-sect' }, t('ui.cheat_officers'), mates, bring)));
+    return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' },
+      crumb(cityName(cid), factionName(c.faction), () => { cityOpen = false; paint(); }),
+      sel_('ui.cheat_owner', owner, c.faction, (v) => { c.faction = Number(v); }),
+      num('ui.cheat_gold', c.gold, (v) => { c.gold = v; }), num('ui.cheat_rice', c.rice, (v) => { c.rice = v; }),
+      num('ui.cheat_pop', c.pop, (v) => { c.pop = v; }), num('ui.cheat_land', c.land, (v) => { c.land = v; }),
+      num('ui.cheat_industry', c.industry, (v) => { c.industry = v; }), num('ui.cheat_gov', c.gov, (v) => { c.gov = v; }, 0, 100),
+      num('ui.cheat_disaster', c.disaster, (v) => { c.disaster = v; }, 0, 100), num('ui.cheat_reserve', c.reserve, (v) => { c.reserve = v; }),
+      num('ui.cheat_treasure', c.treasure, (v) => { c.treasure = v; }, 0, 99),
+      num('ui.cheat_cap', cityCap(), (v) => { setCheat('cap', v); }, 1, 30),
+      h('div', { class: 'ch-sect' }, t('ui.cheat_facilities'), facs),
+      h('div', { class: 'ch-sect' }, t('ui.cheat_shop'), shop),
+      h('div', { class: 'ch-sect' }, t('ui.cheat_officers'), mates, bring)));
   };
-  const officerPanel = () => {
-    const list = h('div', { class: 'ch-list' });
-    const hits = g.officers.filter((o) => { const s = filter.trim(); return !s || name(o.id).includes(s) || String(o.id) === s; });
-    for (const o of hits.slice(0, 300)) list.append(h('button', { class: 'ch-item' + (o.id === oid ? ' on' : ''), onclick: () => { oid = o.id; paint(); } },
-      h('span', {}, name(o.id)), h('small', {}, o.status === 3 ? t('ui.cheat_status_dead') : (G.officerCity(g, o.id) ? cityName(G.officerCity(g, o.id).id) : t('ui.cheat_nowhere')))));
+  // ---------- 武将 ----------
+  // The list first (a name filter and sortable numbers); the search box is built once and only the table is
+  // refilled as he types, so the field keeps the focus and the caret.
+  const officerPage = () => {
+    const box = h('div', { class: 'ch-tblwrap' });
+    const fill = () => box.replaceChildren(officerTable());
+    const search = h('input', { class: 'ch-in ch-search', type: 'search', value: filter, placeholder: t('ui.cheat_filter'),
+      oninput: (e) => { filter = e.target.value; fill(); } });
+    fill();
+    return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' }, row(t('ui.cheat_filter'), search)), box);
+  };
+  // Whose man he is: an officer carries no house of his own (game.js keeps status + loc), so a serving man answers
+  // with his city's house, and the rest with what their status says.
+  const sideOf = (o) => (o.status === 3 ? t('ui.cheat_status_dead') : o.status === 0 ? t('ui.cheat_status_ronin')
+    : o.status === 1 ? t('ui.cheat_status_unappeared') : (G.officerCity(g, o.id) ? factionName(G.officerCity(g, o.id).faction) : t('ui.cheat_status_ronin')));
+  const officerTable = () => {
+    const cols = [['name', 'ui.cheat_t_name'], ['faction', 'ui.cheat_t_faction'], ['city', 'ui.cheat_city_of'],
+      ['hp', 'ui.cheat_hp'], ['war', 'ui.cheat_war'], ['int', 'ui.cheat_int'], ['virtue', 'ui.cheat_virtue'], ['loyalty', 'ui.cheat_loyalty'], ['soldiers', 'ui.cheat_soldiers']];
+    const s = filter.trim();
+    const base = g.officers.filter((o) => !s || name(o.id).includes(s) || String(o.id) === s);
+    const where = new Map(); // id → its city's name, once, not once per cell
+    for (const q of g.cities) for (const id of q.officers) where.set(id, cityName(q.id));
+    const get = (o, key) => (key === 'name' ? name(o.id)
+      : key === 'faction' ? sideOf(o)
+        : key === 'city' ? (where.get(o.id) ?? t('ui.cheat_nowhere')) : o[key] ?? 0);
+    return h('div', { class: 'ch-tbl officer' }, headRow(cols, oSort),
+      ...bySort(base, oSort, get).slice(0, 400).map((o) => h('button', { class: 'ch-tr' + (o.id === oid ? ' on' : ''), onclick: () => { oid = o.id; officerOpen = true; paint(); } },
+        h('span', { class: 'ch-td' }, name(o.id)), h('span', { class: 'ch-td' }, get(o, 'faction')), h('span', { class: 'ch-td' }, get(o, 'city')),
+        ...['hp', 'war', 'int', 'virtue', 'loyalty', 'soldiers'].map((k) => h('span', { class: 'ch-td num' }, String(o[k] ?? 0))))));
+  };
+  const officerForm = () => {
     const o = oid != null ? g.officers[oid] : null;
-    const search = h('input', { class: 'ch-in', type: 'search', value: filter, placeholder: t('ui.cheat_filter'),
-      oninput: (e) => { filter = e.target.value; paint(); } });
-    if (!o) return h('div', { class: 'ch-pane' }, list, h('div', { class: 'ch-form' }, search));
+    if (!o) return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' }, crumb('', '', () => { officerOpen = false; paint(); })));
     const hpMax = G.maxHp(o);
-    const eqOpts = (pack, none) => [[-1, t('ui.cheat_none_equip')], ...pack.map((e) => [e.id, G.equipName(e.id)])];
+    const eqOpts = (pack) => [[-1, t('ui.cheat_none_equip')], ...pack.map((e) => [e.id, G.equipName(e.id)])];
     const cityOpts = [[-1, t('ui.cheat_nowhere')], ...g.cities.map((q) => [q.id, cityName(q.id)])];
     const cur = G.officerCity(g, oid);
-    return h('div', { class: 'ch-pane' }, list, h('div', { class: 'ch-form' },
-      search,
+    return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' },
+      crumb(name(oid), o.status === 3 ? t('ui.cheat_status_dead') : (cur ? cityName(cur.id) : t('ui.cheat_nowhere')), () => { officerOpen = false; paint(); }),
       num('ui.cheat_hpmax', hpMax, (v) => { o.maxHp = v; if (o.hp > v) o.hp = v; }),
       num('ui.cheat_hp', o.hp, (v) => { o.hp = v; }),
       num('ui.cheat_war', o.war, (v) => { o.war = v; }, 0, 100), num('ui.cheat_int', o.int, (v) => { o.int = v; }, 0, 100),
@@ -1706,11 +1758,12 @@ function openCheats() {
       h('button', { class: 'btn', onclick: () => { resetCheats(); paint(); } }, t('ui.cheat_reset')))));
   const paint = () => {
     for (const b of bar.children) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
-    const panel = tab === 'city' ? cityPanel() : tab === 'officer' ? officerPanel() : tab === 'war' ? warPanel() : switchPanel();
+    const panel = tab === 'city' ? (cityOpen ? cityForm() : cityPage())
+      : tab === 'officer' ? (officerOpen ? officerForm() : officerPage()) : tab === 'war' ? warPanel() : switchPanel();
     body.replaceChildren(h('div', { class: 'ch-scroll' }, panel));
     body.scrollTop = 0;
   };
-  for (const [k, key] of CHEAT_TABS) bar.append(h('button', { class: 'btn', role: 'tab', 'data-tab': k, onclick: () => { tab = k; paint(); } }, t(key)));
+  for (const [k, key] of CHEAT_TABS) bar.append(h('button', { class: 'btn', role: 'tab', 'data-tab': k, onclick: () => { tab = k; cityOpen = officerOpen = false; paint(); } }, t(key)));
   let close = () => {};
   modal(t('ui.cheat_title'), (c) => { close = c; return [head, h('div', { class: 'ch-box' }, bar, body), h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: () => c(null) }, t('shell.close')))]; },
     { id: 'cheats', label: t('ui.cheat_title') });
