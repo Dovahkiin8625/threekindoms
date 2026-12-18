@@ -9,6 +9,7 @@
 // AI and player defenders alike auto-resolve; the original opens the war map when 王莆's owner is human.
 import { data, maxHp, NONE, SERVING, RONIN, DEAD, citiesOf } from './game.js';
 import { fight } from './warcore.js';
+import { cityCap } from './cheats.js';
 
 export const PHANTOM = 0xff;
 export const PHANTOM_ROADS = [1, 0, 3, 2]; // bank16 $9D72 + (FF×8 & FF): table bytes past city 29, then city 0's roads, up to FF
@@ -30,7 +31,7 @@ function settle(g, r, f, id) {
   let best = null, empty = null;
   for (const cid of PHANTOM_ROADS) {
     const c = g.cities[cid];
-    if (alive && c.faction === f && c.officers.length < 10 && (best == null || c.officers.length < g.cities[best].officers.length)) best = cid;
+    if (alive && c.faction === f && c.officers.length < cityCap() && (best == null || c.officers.length < g.cities[best].officers.length)) best = cid;
     if (c.faction === NONE) empty = cid;
   }
   const dest = best ?? (alive ? empty : null);

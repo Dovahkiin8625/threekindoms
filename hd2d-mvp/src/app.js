@@ -37,6 +37,7 @@ import { genericArt } from './core/pack.js';
 import { loadCustom, saveCustom, newCustomKey, nameOk, MAX_CUSTOM, BUILTIN_ART } from './core/custom.js';
 import { loadCEQ, saveCEQ, newCEQKey, ceIcon, ceArt, ceArtList, MAX_CE, CE_KINDS, CE_ALL_CITIES } from './core/customequip.js';
 import * as B from './core/batch.js';
+import { cheats, setCheat, resetCheats, CHEAT_DEF, cityCap } from './core/cheats.js';
 import { aiTurn, aiDomestic } from './core/ai.js';
 import { suspend, peekSuspend, takeSuspend, dropSuspend, withSuspendLock } from './core/suspend.js';
 import { warFate } from './warreport.js';
@@ -1572,9 +1573,148 @@ function sysButtons() {
     }, { wide: true, id: 'settings', label: t('title.system') }).then(() => { closeDialog = null; list.hidden = true; });
   };
   const wrap = h('div', { class: 'sysbtns' },
+    // 修改器 needs a game: on the title there is nothing to change (the record editor lives in 系统).
+    g ? h('button', { class: 'btn sysmenu-btn', 'aria-haspopup': 'dialog', 'aria-label': t('ui.cheat'), title: t('ui.cheat'), onclick: () => openCheats() },
+      h('span', { class: 'ico', 'aria-hidden': 'true' }, '✎'), t('ui.cheat_button')) : null,
     h('button', { class: 'btn sysmenu-btn', 'aria-haspopup': 'dialog', 'aria-label': t('title.system'), title: t('title.system'), onclick: openSettings },
       h('span', { class: 'ico', 'aria-hidden': 'true' }, '⚙'), t('title.system_button'), h('kbd', { class: 'pad-only', 'data-glyph': 'start' })));
   return wrap;
+}
+// ---------- 修改器 (core/cheats.js) ----------
+// 设置's neighbour: the switches (它们 enforcement lives in game.js/field.js) and three editors, one per tab —
+// 城池 (30, with 将领上限 and 铁铺货架), 武将 (237 + 自定义), 战场 (only in a war). OPENS over the current screen, so a
+// battle can be edited mid-fight; nothing is written to the record, only to localStorage (see core/cheats.js).
+const CHEAT_TABS = [['city', 'ui.cheat_tab_city'], ['officer', 'ui.cheat_tab_officer'], ['war', 'ui.cheat_tab_war'], ['switch', 'ui.cheat_tab_switch']];
+const CHEAT_SWITCHES = [['books', 'ui.cheat_sw_books'], ['noCost', 'ui.cheat_sw_nocost'], ['domestic', 'ui.cheat_sw_domestic'],
+  ['search', 'ui.cheat_sw_search'], ['canHire', 'ui.cheat_sw_canhire'], ['plot', 'ui.cheat_sw_plot']];
+const CHEAT_FIELD = [['pool', 'ui.cheat_sw_pool'], ['keepTroops', 'ui.cheat_sw_troops'], ['keepHp', 'ui.cheat_sw_hp'],
+  ['stratHit', 'ui.cheat_sw_strathit'], ['stratFree', 'ui.cheat_sw_stratfree'], ['rice', 'ui.cheat_sw_rice'],
+  ['day', 'ui.cheat_sw_day'], ['paralyze', 'ui.cheat_sw_paralyze']];
+const CHEAT_STATUS = [[0, 'ui.cheat_status_ronin'], [2, 'ui.cheat_status_serving'], [1, 'ui.cheat_status_unappeared'], [3, 'ui.cheat_status_dead']];
+const CHEAT_ARMIES = [['plain', 'ui.cheat_army_plain'], ['mountain', 'ui.cheat_army_mountain'], ['water', 'ui.cheat_army_water']];
+function openCheats() {
+  if (!g) return;
+  const D = G.data(), eqs = D.equipment;
+  const weapons = eqs.filter((e) => e.kind !== 'armor'), armors = eqs.filter((e) => e.kind === 'armor');
+  let tab = 'city';
+  let cid = sel != null && g.cities[sel] ? sel : g.factions[g.player].city;
+  let oid = g.cities[cid].officers[0] ?? null, filter = '';
+  const body = h('div', { class: 'ch-body' });
+  const bar = h('div', { class: 'ch-tabs', role: 'tablist' });
+  const head = h('div', { class: 'ch-head' }, h('span', { class: 'ch-hint' }, t('ui.cheat_hint')));
+  const backSync = () => { try { strategy.refresh(g); hud(); } catch {} };
+  // A labelled control row; the elements are rebuilt by paint() after every edit, so each one writes and re-paints.
+  const row = (label, ctrl) => h('label', { class: 'ch-row' }, h('span', { class: 'ch-lbl' }, label), ctrl);
+  const num = (label, val, set, min = 0, max = 9999) => row(t(label), h('input', { class: 'ch-in', type: 'number', min, max, value: val,
+    onchange: (e) => { const v = Math.max(min, Math.min(max, Math.round(Number(e.target.value) || 0))); set(v); paint(); backSync(); } }));
+  const sel_ = (label, opts, val, set) => row(t(label), h('select', { class: 'ch-in', onchange: (e) => { set(e.target.value); paint(); backSync(); } },
+    ...opts.map(([v, s]) => h('option', { value: v, selected: String(v) === String(val) }, s))));
+  const chk = (label, val, set) => h('label', { class: 'ch-chk' }, h('input', { type: 'checkbox', checked: !!val,
+    onchange: (e) => { set(e.target.checked); paint(); backSync(); } }), h('span', {}, label));
+  // 命令书锁定 turned on tops this month's books up at once, not only from the next month on.
+  const tgl = (key, label) => chk(label, cheats()[key], (v) => { setCheat(key, v); if (key === 'books' && v && g) g.books = 99; backSync(); });
+
+  const cityPanel = () => {
+    const c = g.cities[cid], list = h('div', { class: 'ch-list' });
+    for (const q of g.cities) list.append(h('button', { class: 'ch-item' + (q.id === cid ? ' on' : ''), onclick: () => { cid = q.id; oid = q.officers[0] ?? null; paint(); } },
+      h('span', {}, cityName(q.id)), h('small', {}, factionName(q.faction))));
+    const owner = [...g.factions.map((f) => [f.id, factionName(f.id)]), [G.NONE, t('ui.cheat_none')]];
+    const facs = h('div', { class: 'ch-chks' }, ...[['weapons', 'ui.cheat_fac_weapons'], ['school', 'ui.cheat_fac_school'], ['market', 'ui.cheat_fac_market'], ['hospital', 'ui.cheat_fac_hospital']]
+      .map(([k, key]) => chk(t(key), c.facilities?.[k], (v) => { (c.facilities ??= {})[k] = v; })));
+    const shop = h('div', { class: 'ch-shop' }, ...eqs.map((e) => chk(G.equipName(e.id), c.shop?.includes(e.id), (v) => {
+      c.shop ??= [];
+      if (v) { if (!c.shop.includes(e.id)) c.shop.push(e.id); } else c.shop = c.shop.filter((x) => x !== e.id);
+    })));
+    const mates = h('div', { class: 'ch-mates' }, ...c.officers.map((id) => h('div', { class: 'ch-mate' },
+      h('span', {}, name(id)),
+      h('select', { class: 'ch-in', onchange: (e) => {
+        const to = Number(e.target.value); if (to === cid) return;
+        c.officers = c.officers.filter((x) => x !== id); g.cities[to].officers.push(id); paint(); backSync();
+      } }, h('option', { value: cid, selected: true }, t('ui.cheat_here')), ...g.cities.filter((q) => q.id !== cid).map((q) => h('option', { value: q.id }, cityName(q.id)))))));
+    const pool = g.officers.filter((o) => o.status !== 3 && !c.officers.includes(o.id));
+    const bring = h('div', { class: 'ch-bring' },
+      h('select', { class: 'ch-in', id: 'ch-bring' }, ...pool.map((o) => h('option', { value: o.id }, `${name(o.id)} · ${G.officerCity(g, o.id) ? cityName(G.officerCity(g, o.id).id) : t('ui.cheat_nowhere')}`))),
+      h('button', { class: 'btn', onclick: () => { const s = body.querySelector('#ch-bring'); const id = Number(s?.value); if (id == null || Number.isNaN(id)) return;
+        const from = G.officerCity(g, id); if (from) from.officers = from.officers.filter((x) => x !== id);
+        c.officers.push(id); if (g.visits) delete g.visits[id]; paint(); backSync(); } }, t('ui.cheat_bring')));
+    return h('div', { class: 'ch-pane' }, list,
+      h('div', { class: 'ch-form' },
+        sel_('ui.cheat_owner', owner, c.faction, (v) => { c.faction = Number(v); }),
+        num('ui.cheat_gold', c.gold, (v) => { c.gold = v; }), num('ui.cheat_rice', c.rice, (v) => { c.rice = v; }),
+        num('ui.cheat_pop', c.pop, (v) => { c.pop = v; }), num('ui.cheat_land', c.land, (v) => { c.land = v; }),
+        num('ui.cheat_industry', c.industry, (v) => { c.industry = v; }), num('ui.cheat_gov', c.gov, (v) => { c.gov = v; }, 0, 100),
+        num('ui.cheat_disaster', c.disaster, (v) => { c.disaster = v; }, 0, 100), num('ui.cheat_reserve', c.reserve, (v) => { c.reserve = v; }),
+        num('ui.cheat_treasure', c.treasure, (v) => { c.treasure = v; }, 0, 99),
+        num('ui.cheat_cap', cityCap(), (v) => { setCheat('cap', v); }, 1, 30),
+        h('div', { class: 'ch-sect' }, t('ui.cheat_facilities'), facs),
+        h('div', { class: 'ch-sect' }, t('ui.cheat_shop'), shop),
+        h('div', { class: 'ch-sect' }, t('ui.cheat_officers'), mates, bring)));
+  };
+  const officerPanel = () => {
+    const list = h('div', { class: 'ch-list' });
+    const hits = g.officers.filter((o) => { const s = filter.trim(); return !s || name(o.id).includes(s) || String(o.id) === s; });
+    for (const o of hits.slice(0, 300)) list.append(h('button', { class: 'ch-item' + (o.id === oid ? ' on' : ''), onclick: () => { oid = o.id; paint(); } },
+      h('span', {}, name(o.id)), h('small', {}, o.status === 3 ? t('ui.cheat_status_dead') : (G.officerCity(g, o.id) ? cityName(G.officerCity(g, o.id).id) : t('ui.cheat_nowhere')))));
+    const o = oid != null ? g.officers[oid] : null;
+    const search = h('input', { class: 'ch-in', type: 'search', value: filter, placeholder: t('ui.cheat_filter'),
+      oninput: (e) => { filter = e.target.value; paint(); } });
+    if (!o) return h('div', { class: 'ch-pane' }, list, h('div', { class: 'ch-form' }, search));
+    const hpMax = G.maxHp(o);
+    const eqOpts = (pack, none) => [[-1, t('ui.cheat_none_equip')], ...pack.map((e) => [e.id, G.equipName(e.id)])];
+    const cityOpts = [[-1, t('ui.cheat_nowhere')], ...g.cities.map((q) => [q.id, cityName(q.id)])];
+    const cur = G.officerCity(g, oid);
+    return h('div', { class: 'ch-pane' }, list, h('div', { class: 'ch-form' },
+      search,
+      num('ui.cheat_hpmax', hpMax, (v) => { o.maxHp = v; if (o.hp > v) o.hp = v; }),
+      num('ui.cheat_hp', o.hp, (v) => { o.hp = v; }),
+      num('ui.cheat_war', o.war, (v) => { o.war = v; }, 0, 100), num('ui.cheat_int', o.int, (v) => { o.int = v; }, 0, 100),
+      num('ui.cheat_virtue', o.virtue, (v) => { o.virtue = v; }, 0, 100), num('ui.cheat_loyalty', o.loyalty, (v) => { o.loyalty = v; }, 0, 100),
+      num('ui.cheat_exp', o.exp, (v) => { o.exp = v; }), num('ui.cheat_level', o.level, (v) => { o.level = v; }, 1, 9),
+      num('ui.cheat_soldiers', o.soldiers, (v) => { o.soldiers = v; }),
+      sel_('ui.cheat_army', CHEAT_ARMIES.map(([k, key]) => [k, t(key)]), o.army, (v) => { o.army = v; }),
+      sel_('ui.cheat_weapon', eqOpts(weapons), o.weapon ?? -1, (v) => { o.weapon = Number(v) < 0 ? null : Number(v); }),
+      sel_('ui.cheat_armor', eqOpts(armors), o.armor == null ? -1 : o.armor + 24, (v) => { o.armor = Number(v) < 0 ? null : Number(v) - 24; }),
+      sel_('ui.cheat_status', CHEAT_STATUS.map(([v, key]) => [v, t(key)]), o.status, (v) => { o.status = Number(v); }),
+      sel_('ui.cheat_city_of', cityOpts, cur ? cur.id : -1, (v) => {
+        const to = Number(v); const from = G.officerCity(g, oid);
+        if (from) from.officers = from.officers.filter((x) => x !== oid);
+        if (to >= 0) { g.cities[to].officers.push(oid); if (o.status === 0 || o.status === 1) o.status = 2; }
+      }),
+      num('ui.cheat_death', o.death ?? D.officers[oid]?.death ?? 0, (v) => { o.death = v; }, 0, 300),
+      num('ui.cheat_appear', o.year ?? D.officers[oid]?.year ?? 0, (v) => { o.year = v; }, 0, 300)));
+  };
+  const warPanel = () => {
+    const f = warCtx?.field;
+    const sws = h('div', { class: 'ch-chks' }, ...CHEAT_FIELD.map(([k, key]) => tgl(k, t(key))),
+      row(t('ui.cheat_sw_dmg'), h('input', { class: 'ch-in', type: 'number', min: 1, max: 10, value: cheats().dmg,
+        onchange: (e) => { setCheat('dmg', e.target.value); paint(); } })));
+    if (!f) return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' }, h('p', { class: 'hint' }, t('ui.cheat_nowar')), sws));
+    // The war settles at once through the play's own loop (the formation screen and our day are both let go of), and the
+    // field's plain end() stands in if the play is not there to be asked.
+    const settleNow = () => { if (war?.cheatWin?.() === false) f.winNow(); };
+    return h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' },
+      h('p', { class: 'hint' }, tn('ui.cheat_war_day', f.day, { city: cityName(f.war.city), turn: t(`ui.cheat_side_${f.turn}`), att: f.troops('att'), def: f.troops('def') })), sws,
+      h('div', { class: 'ch-acts' },
+        h('button', { class: 'btn', onclick: () => { const n = f.routFoe(); toast(tn('ui.cheat_routed', n)); if (n) settleNow(); close(); } }, t('ui.cheat_rout')),
+        h('button', { class: 'btn', onclick: () => { settleNow(); close(); } }, t('ui.cheat_win')))));
+  };
+  const switchPanel = () => h('div', { class: 'ch-pane solo' }, h('div', { class: 'ch-form' },
+    h('div', { class: 'ch-chks' }, ...CHEAT_SWITCHES.map(([k, key]) => tgl(k, t(key)))),
+    h('div', { class: 'ch-acts' },
+      h('button', { class: 'btn', onclick: () => { for (const [k] of [...CHEAT_SWITCHES, ...CHEAT_FIELD]) setCheat(k, true); if (g) g.books = 99; paint(); backSync(); } }, t('ui.cheat_all_on')),
+      h('button', { class: 'btn', onclick: () => { for (const [k] of [...CHEAT_SWITCHES, ...CHEAT_FIELD]) setCheat(k, false); paint(); } }, t('ui.cheat_all_off')),
+      h('button', { class: 'btn', onclick: () => { resetCheats(); paint(); } }, t('ui.cheat_reset')))));
+  const paint = () => {
+    for (const b of bar.children) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+    const panel = tab === 'city' ? cityPanel() : tab === 'officer' ? officerPanel() : tab === 'war' ? warPanel() : switchPanel();
+    body.replaceChildren(h('div', { class: 'ch-scroll' }, panel));
+    body.scrollTop = 0;
+  };
+  for (const [k, key] of CHEAT_TABS) bar.append(h('button', { class: 'btn', role: 'tab', 'data-tab': k, onclick: () => { tab = k; paint(); } }, t(key)));
+  let close = () => {};
+  modal(t('ui.cheat_title'), (c) => { close = c; return [head, h('div', { class: 'ch-box' }, bar, body), h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: () => c(null) }, t('shell.close')))]; },
+    { id: 'cheats', label: t('ui.cheat_title') });
+  paint();
 }
 // ---------- Records (save slots) ----------
 // 系统 → 记录进度 runs the city menu's 记录 (one 命令书, as the original) from wherever the player is on the 战略地图, and says
@@ -1592,6 +1732,8 @@ function saveBlocked() {
 // A record holds the game with this command's 命令书 already spent, as the original; 免费记录 (g.freeSave, an option off
 // by default and absent from older records) spends none.
 const writeRecord = (n) => { if (g.freeSave) return G.save(g, n); g.books--; const ok = G.save(g, n); g.books++; return ok; };
+// 修改器 命令书锁定: a command spends no book (the month still starts with 99, core/game.js).
+const spendBooks = (n) => { if (!cheats().books) g.books -= n; };
 // A slot's numeral, looked up when shown (记录三, Record 3).
 const slotNo = (n) => t(`records.slot_no_${n}`);
 const stamp = (at) => { if (!at) return t('records.old_record'); const d = new Date(at), p = (n) => String(n).padStart(2, '0'); return t('records.stamp', { mo: d.getMonth() + 1, d: d.getDate(), hh: p(d.getHours()), mm: p(d.getMinutes()) }); };
@@ -2449,9 +2591,9 @@ function waitText(id) {
   const list = d.kind === 'search' ? G.searchQueue(d.city) : G.joinQueue(d.faction), head = G.queueHead(g, list);
   if (head?.id !== id) return [t('game.wait_ahead', { n: list.slice(0, d.order - 1).filter((i) => g.officers[i].status === G.UNAPPEARED).length }), ''];
   if (!head.ready) return [t('game.wait_from', { y: d.year }), ''];
-  if (d.kind === 'search') return g.cities[d.city].officers.length >= 10 ? [t('game.wait_city_full'), 'bad'] : [t('game.wait_findable'), 'go'];
+  if (d.kind === 'search') return g.cities[d.city].officers.length >= cityCap() ? [t('game.wait_city_full'), 'bad'] : [t('game.wait_findable'), 'go'];
   const c = g.cities[g.factions[d.faction].city];
-  return c.faction === d.faction && c.officers.length < 10 ? [t('game.wait_soon'), 'go'] : [t('game.wait_capital_full'), 'bad'];
+  return c.faction === d.faction && c.officers.length < cityCap() ? [t('game.wait_soon'), 'go'] : [t('game.wait_capital_full'), 'bad'];
 }
 
 // 武将不战死: the line telling that a house's 心向 has lapsed (its ruler taken, or the house fallen; G.preferLost), naming
@@ -2842,7 +2984,7 @@ async function spend(res, cid, sub, voice) {
   if (!(book && !res.plain && (await cmdVignette(caption(res), cid, sub, cue, res.part ?? (res.failed ? 'attempt' : undefined), res.books ?? 1)))) { cue(); if (!voice && !res.quiet) toast(res.ok ? `<strong>${res.msg}</strong>` : `<em>${res.msg}</em>`); }
   else if (res.lines?.length > 3 && !voice) toast(`<strong>${res.msg}</strong>`, 6000); // the picture named only two of them
   addLog(t('cmd.log', { city: cityName(cid), msg: res.msg }));
-  if (book) g.books -= res.books ?? 1;
+  if (book) spendBooks(res.books ?? 1);
   strategy.refresh(g); hud();
   if (voice) await message(voice.title, voice.text ?? res.msg, voice.who, voice.mood);
 }
@@ -3166,7 +3308,7 @@ async function command(cid, act) {
         // below) and plays nothing more (82游戏电影圈的TONY老师@devblog #959, D208).
         const cue = () => audio.cue(cueFor(act));
         if (!(await cmdVignette(t('act.search_visitor', { before, who: name(res.offer) }), cid, undefined, cue, 7, run.books))) cue(); // up to the talk: whether he joins is still to be asked
-        g.books -= run.books; strategy.refresh(g); hud();
+        spendBooks(run.books); strategy.refresh(g); hud();
         if (before) addLog(t('act.search_visitor_log', { city: cityName(cid), before, who: name(res.offer) }));
         await message(actName(act), t('act.search_offer', { before, who: name(res.offer) }), id, 'joy');
         const ok = await confirmBox(t('act.offer_title'), t('act.offer_confirm', { who: name(res.offer), price: res.price }));
@@ -3434,7 +3576,7 @@ async function expedition(cid) {
   const cue = () => audio.cue('cue-sortie');
   commandDock.hide?.();
   if (!(await cmdVignette(null, cid, undefined, cue))) cue();
-  g.books--; hud();
+  spendBooks(1); hud();
   addLog(tn(byRuler ? 'sortie.log_ruler' : 'sortie.log', ids.length, { who: name(cmd), city: cityName(to) }));
   if (dest.faction === NONE && !dest.officers.length) {
     occupyEmpty(g, { from: cid, to, ids, gold: v.gold, rice: v.rice });

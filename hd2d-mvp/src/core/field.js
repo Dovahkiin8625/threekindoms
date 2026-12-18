@@ -6,6 +6,7 @@ import { data, rng, NONE, DEAD, roads, addExp, takeLevelUps, equipBlock, wearEqu
 import { nameOf, t, t as tr, table } from './i18n.js'; // tr: where a target unit is called t
 import { Tactical } from './tactical.js';
 import { roll100, realChance } from './origrng.js';
+import { cheats, cityCap } from './cheats.js';
 
 const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]]; // 上下左右
 // 原版的数值按字节读（`& 255`）：站内武将都在 0–99，字节不会溢出。自建武将能填到 9999（core/custom.js），
@@ -78,6 +79,9 @@ export class Field {
     }
     this.pool = { att: 0, def: 0 };
     this.day = 1; this.turn = 'att'; this.over = null; this.log = [];
+    // 修改器 兵力不减 / 体力不减: what our generals opened the battle with (restored after each exchange, see keepMine).
+    this.mine0 = {};
+    for (const u of this.units) if (u.side === humanSide) { const o = this.O(u.id); this.mine0[u.id] = { soldiers: o.soldiers, hp: o.hp }; }
     this.recover();
   }
   // 战场中断 (src/core/suspend.js): the whole field as plain data, taken on the player's own idle turn (nothing pending:
@@ -101,6 +105,8 @@ export class Field {
     for (const u of f.units) if (typeof u.stopBy === 'string') { const id = STRAT_KEYS.findIndex((k) => zh[`field.strat_${k}`] === u.stopBy); u.stopBy = id >= 0 ? id : null; }
     if (s.commanderRetreat) f.commanderRetreat = s.commanderRetreat;
     if (s.ambush) f.ambush = Object.fromEntries(Object.entries(s.ambush).map(([k, a]) => [k, a && { ...a, u: f.units[a.u] }]));
+    f.mine0 = {};
+    for (const u of f.units) if (u.side === f.human) { const o = f.O(u.id); f.mine0[u.id] = { soldiers: o.soldiers, hp: o.hp }; }
     return f;
   }
   O(id) { return this.g.officers[id]; }
@@ -130,10 +136,25 @@ export class Field {
 
   troops(s) { return this.side(s).reduce((a, u) => a + this.O(u.id).soldiers, 0); }
   recover() {
-    const D = data();
+    const D = data(), ch = cheats();
     for (const s of ['att', 'def']) {
       const q = Math.min(9, Math.floor(this.troops(s) / 1000));
       this.pool[s] = Math.min(this.pool[s] + D.rules.mobility_recover[q], D.rules.mobility_cap[q]);
+    }
+    // 修改器 行动力锁定: our side opens every day topped up; 敌军瘫痪: theirs has nothing to spend.
+    if (ch.pool && this.human) this.pool[this.human] = Math.max(this.pool[this.human], Math.max(...D.rules.mobility_cap));
+    if (ch.paralyze && this.human) this.pool[this.human === 'att' ? 'def' : 'att'] = 0;
+  }
+  // 修改器 兵力不减 / 体力不减: after an exchange our generals are as they were when the battle opened.
+  keepMine() {
+    const ch = cheats();
+    if ((!ch.keepTroops && !ch.keepHp) || !this.human || !this.mine0) return;
+    for (const u of this.units) {
+      if (u.side !== this.human || u.gone) continue;
+      const b = this.mine0[u.id]; if (!b) continue;
+      const o = this.O(u.id);
+      if (ch.keepTroops && o.soldiers < b.soldiers) o.soldiers = b.soldiers;
+      if (ch.keepHp && o.hp < b.hp) o.hp = b.hp;
     }
   }
   cost(u, x, y) {
@@ -206,12 +227,21 @@ export class Field {
     const humanIn = this.human && (a.side === this.human || d.side === this.human);
     const battle = new Tactical(this.g, a.id, d.id, this.terr(d.x, d.y), this.r, { human: humanIn ? (a.side === this.human ? 'a' : 'd') : null });
     const res = { battle };
-    res.settle = () => { Object.assign(res, battle.result()); delete res.pending; this.applySkirmish(a, d, res); return res; };
+    res.settle = () => { Object.assign(res, battle.result()); delete res.pending; this.applySkirmish(a, d, res); this.keepMine(); return res; };
     res.auto = () => { battle.runAuto(); return res.settle(); };
     if (humanIn) res.pending = battle; else res.auto();
+    if (!humanIn) this.keepMine();
     return res;
   }
   applySkirmish(a, d, res) {
+    // 修改器 一击重伤: whatever the foe lost in our 白兵, he loses that many men ×mult (ours come back in keepMine()).
+    const ch = cheats();
+    if (ch.dmg > 1 && this.human) {
+      const foe = a.side === this.human ? d : a, info = foe === a ? res.a : res.d, before = this.O(foe.id).soldiers;
+      if (info && typeof info.soldiers === 'number' && before > info.soldiers) {
+        info.soldiers = Math.max(0, before - (before - info.soldiers) * ch.dmg);
+      }
+    }
     for (const [u, info] of [[a, res.a], [d, res.d]]) {
       const o = this.O(u.id);
       o.soldiers = info.soldiers; o.hp = info.hp;
@@ -235,7 +265,7 @@ export class Field {
   // the AI's own 退却 city first, else any own or empty neighbour.
   roomTargets(u) {
     const g = this.g, f = this.faction(u.side);
-    const ok = (c) => (g.cities[c].faction === f || g.cities[c].faction === NONE) && this.headcount(c) < 10;
+    const ok = (c) => (g.cities[c].faction === f || g.cities[c].faction === NONE) && this.headcount(c) < cityCap();
     return [...new Set([...this.retreatTargets(u), ...roads(this.war.city)])].filter(ok);
   }
   // A city's officers as the war stands: those who retreated to it have reached it (`$BC2A`), though they join its
@@ -256,7 +286,7 @@ export class Field {
   // AI (`AF0D`): the attacker's source city is not checked for room; an overflow is settled after the war.
   retreatTargets(u) {
     const g = this.g, f = this.faction(u.side);
-    const room = (c) => this.headcount(c) < 10;
+    const room = (c) => this.headcount(c) < cityCap();
     const ok = (c) => (g.cities[c].faction === f || g.cities[c].faction === NONE) && room(c);
     if (u.side === this.human) return roads(this.war.city).filter(ok);
     if (u.side === 'att') return [this.war.from];
@@ -381,20 +411,23 @@ export class Field {
   // Whether the side to move may cast this 计略 now: one the unit knows, the mobility it costs still in the pool,
   // a legal target. The original admits a 计略 by its cost before it runs; a menu opened earlier does not count.
   canCast(u, id, t) {
-    return !!u && !u.gone && !this.over && u.side === this.turn && this.pool[u.side] >= STRATS[id].cost
+    return !!u && !u.gone && !this.over && u.side === this.turn && (cheats().stratFree || this.pool[u.side] >= STRATS[id].cost)
       && this.strategies(u).some((s) => s.id === id) && (id === 11 ? this.legal(u, 11) : this.legal(u, id, t));
   }
   cast(u, id, t, ai = false) {
     const S = STRATS[id], r = this.r, a = this.O(u.id), U = (n) => r(n), lines = [], hits = [];
+    const free = !ai && (cheats().stratFree || cheats().pool) && u.side === this.human;
     if (!ai && !this.canCast(u, id, t)) return { ok: false, hit: false, name: S.name, lines: [this.pool[u.side] < S.cost ? tr('field.no_mobility') : tr('field.cannot_cast', { name: S.name })], hits };
-    this.pool[u.side] = Math.max(0, this.pool[u.side] - (ai ? S.ai : S.cost));
+    if (!free) this.pool[u.side] = Math.max(0, this.pool[u.side] - (ai ? S.ai : S.cost));
     // Each general hurt pays at once: `$B68B` adds his loss to the cast's running total and hands that total to `$D7FB`, which
     // halves it into the caster's experience and checks his level, one level a call. So a cast on several may raise him more than
     // once, and the effects read his level anew for every target (`$B070`, `$B1E3`: record byte 0B), as L() does.
     let acc = 0;
+    // 修改器 一击重伤: our damage ×mult on every target; an enemy's cast keeps its own numbers.
+    const boost = (n) => (cheats().dmg > 1 && u.side === this.human ? Math.round(n * cheats().dmg) : n);
     const L = () => a.level - 1;
-    const loss = (v, n) => { const o = this.O(v.id), d = Math.min(o.soldiers, Math.max(0, n)); o.soldiers -= d; acc += d; addExp(this.g, u.id, Math.floor(acc / 2)); hits.push({ u: v, soldiers: -d }); lines.push(tr('field.line_loss', { who: nm(v), n: d })); };
-    const hp = (v, n) => { const o = this.O(v.id), d = Math.min(o.hp, Math.max(0, n)); o.hp -= d; hits.push({ u: v, hp: -d }); lines.push(tr('field.line_hp', { who: nm(v), n: d })); if (o.hp <= 0) fall(v); };
+    const loss = (v, n) => { const o = this.O(v.id), d = Math.min(o.soldiers, Math.max(0, boost(n))); o.soldiers -= d; acc += d; addExp(this.g, u.id, Math.floor(acc / 2)); hits.push({ u: v, soldiers: -d }); lines.push(tr('field.line_loss', { who: nm(v), n: d })); };
+    const hp = (v, n) => { const o = this.O(v.id), d = Math.min(o.hp, Math.max(0, boost(n))); o.hp -= d; hits.push({ u: v, hp: -d }); lines.push(tr('field.line_hp', { who: nm(v), n: d })); if (o.hp <= 0) fall(v); };
     // 0 HP: slain, or under 武将不战死 taken by the caster's side at SPARED_HP (a ruler too).
     const fall = (v) => {
       const o = this.O(v.id);
@@ -408,7 +441,8 @@ export class Field {
       return { ok: true, hit: true, name: S.name, lines: [tr('field.line_ambush_set', { who: nm(u) })], hits };
     }
     const p = id === 8 ? this.lureChance(u, t) : this.hitChance(u, t);
-    if (roll100(r) >= p) return { ok: true, hit: false, name: S.name, lines: [tr('field.line_failed', { name: S.name })], hits };
+    // 修改器 计策必中: our casts skip the roll (an enemy cast still rolls).
+    if (!(cheats().stratHit && u.side === this.human) && roll100(r) >= p) return { ok: true, hit: false, name: S.name, lines: [tr('field.line_failed', { name: S.name })], hits };
     switch (id) {
       case 0: case 6: fire(t); break;
       case 1: hp(t, Math.floor((L() + Math.floor(byteOrRaw(a.war + a.int) / 10)) * (5 + U(3)) / 10)); break;
@@ -447,9 +481,11 @@ export class Field {
   endTurn() {
     if (this.over) return;
     if (this.turn === 'att') { this.turn = 'def'; return; }
-    this.recover(); this.day++; this.turn = 'att';
-    if (this.day > MAX_DAY) return this.end('att', 'timeout');
+    this.recover(); this.keepMine(); this.day++; this.turn = 'att';
+    // 修改器 天数不推进: the 30-day limit never falls (day stays at the last one).
+    if (this.day > MAX_DAY) { if (cheats().day) this.day = MAX_DAY; else return this.end('att', 'timeout'); }
     for (const s of ['att', 'def']) {
+      if (cheats().rice) continue; // 修改器 兵粮无限: no side ever eats
       const ch = this.chest(s), use = Math.floor((this.troops(s) * 4) / 1000);
       ch.rice = Math.max(0, ch.rice - use);
       if (ch.rice <= 0) return this.end(s, 'rice'); // a zero balance runs out even when the day's use is 0
@@ -472,6 +508,20 @@ export class Field {
   }
   kongmingOn() { return this.alive.some((u) => u.id === 109); }
   end(loser, why) { if (!this.over) this.over = { loser, why }; }
+
+  // ---------- 修改器 (core/cheats.js) one-shot battlefield tools ----------
+  // Every foe still on the field loses all his men (and HP), so the next exchange or the settlement ends it for him.
+  routFoe() {
+    if (!this.human) return 0;
+    let n = 0;
+    for (const u of this.units) {
+      if (u.side === this.human || u.gone) continue;
+      const o = this.O(u.id); o.soldiers = 0; o.hp = 0; n++;
+    }
+    return n;
+  }
+  // Win at once: the other side is the loser, through the ordinary settlement (resolveWar occupies the castle).
+  winNow() { if (this.human) this.end(this.human === 'att' ? 'def' : 'att', 'cheat'); }
 
   // Build the write-back record for warcore.resolveWar.
   result() {

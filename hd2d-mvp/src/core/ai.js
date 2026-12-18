@@ -6,6 +6,7 @@ import { tier, warlikePrelude, searchOdds, sourceExtra, giveDrop, keepDrop, extr
 import { setupWar, occupyEmpty, autoBattle } from './warcore.js';
 import { phantomWar } from './ahuinan.js';
 import { tableDraws } from './origrng.js';
+import { cityCap } from './cheats.js';
 
 const KEEP = [[30, 60, 90], [20, 50, 80], [10, 40, 70]]; // cumulative cut-offs for keeping 4/3/2 (else 1)
 const REAR = [2, 3, 3, 2, 3, 3, 2], FRONT = [4, 5, 4, 3, 4, 5, 4]; // A303 thresholds by faction
@@ -106,7 +107,7 @@ export function housekeeping(g, f, r, spend) {
   const D = data(), ruler = g.factions[f].ruler, aff = preferLost(g, f) ? [] : D.rules.search_preference[String(f)] || [], odds = searchOdds(g);
   evade(g, f, spend);
   for (const c of citiesOf(g, f)) {
-    if (r(100) < odds.search && c.officers.length < 10) {
+    if (r(100) < odds.search && c.officers.length < cityCap()) {
       // C5D2 (gate 10, miss 10; 好战 per-tier odds.search/miss): each entry in turn whose year has come, up to the first whose has not, on its own affinity draw, so a
       // later one can come first (诸葛亮 194 before 徐庶 192 in 荆州). The head alone (F23, 2026-10-31) left an entry the
       // ruler does not favour holding back those he does, for years (devblog #98/#102, 2026-11-03). The player's 搜索 keeps
@@ -118,7 +119,7 @@ export function housekeeping(g, f, r, spend) {
         if (r(100) < (aff.includes(id) ? 90 : odds.miss)) { o.status = SERVING; c.officers.push(id); break; }
       }
     }
-    if (r(100) < odds.ronin && c.officers.length < 10) {
+    if (r(100) < odds.ronin && c.officers.length < cityCap()) {
       // C6CC (好战 odds.ronin/roninMiss): every ronin spends its affinity draw (C66F 10/90) before the here-or-adjacent check.
       const near = [c.id, ...roads(c.id)];
       const o = g.officers.find((x) => x.status === RONIN && r(100) < (aff.includes(x.id) ? 90 : odds.roninMiss) && near.includes(x.loc));
@@ -151,7 +152,7 @@ function evade(g, f, spend) {
   if (!home || home.faction !== f || !isFront(g, f, home) || home.officers.length < 2) return; // never strand an empty owned city
   const link = linker(g, f);
   let dest = null;
-  for (const c of citiesOf(g, f)) if (c !== home && !isFront(g, f, c) && c.officers.length < 10 && link(home.id, c.id) && (dest == null || c.officers.length >= dest.officers.length)) dest = c;
+  for (const c of citiesOf(g, f)) if (c !== home && !isFront(g, f, c) && c.officers.length < cityCap() && link(home.id, c.id) && (dest == null || c.officers.length >= dest.officers.length)) dest = c;
   if (!dest) return;
   moveTo(g, f, home, dest, ruler);
   spend(2);
@@ -350,7 +351,7 @@ function abandon(g, f, spend) {
     const own = roads(c.id).filter((n) => g.cities[n].faction === f);
     if (own.length === 1 && (from == null || c.land + c.industry < from.land + from.industry)) { from = c; to = g.cities[own[0]]; }
   }
-  if (!from || from.officers.length + to.officers.length > 10) return false;
+  if (!from || from.officers.length + to.officers.length > cityCap()) return false;
   const ids = [...from.officers];
   for (const id of ids) moveTo(g, f, from, to, id);
   to.gold = Math.min(9999, to.gold + from.gold); to.rice = Math.min(9999, to.rice + from.rice);
@@ -373,7 +374,7 @@ function redeploy(g, f, spend) {
       if (src === home || src.faction !== f || isFront(g, f, src) !== (pass === 1)) continue;
       while (src.officers.length >= th) {
         let dst = null;
-        for (const c of g.cities) if (c !== src && (c === home || (c.faction === f && isFront(g, f, c))) && c.officers.length < 10 && link(src.id, c.id) && (dst == null || c.officers.length < dst.officers.length)) dst = c;
+        for (const c of g.cities) if (c !== src && (c === home || (c.faction === f && isFront(g, f, c))) && c.officers.length < cityCap() && link(src.id, c.id) && (dst == null || c.officers.length < dst.officers.length)) dst = c;
         if (!dst) break;
         let pick = src.officers[0];
         for (const id of src.officers) if (g.officers[id].war >= g.officers[pick].war) pick = id;
@@ -546,7 +547,7 @@ async function incite(g, f, r, io) {
   await io.event({ type: 'aiIncite', faction: f, actor, id, loss, reporter: informant(g, city.faction) });
 }
 async function recruit(g, f, r, io) {
-  const dest = citiesOf(g, f).filter((c) => c.officers.length < 10).sort((a, b) => a.officers.length - b.officers.length)[0];
+  const dest = citiesOf(g, f).filter((c) => c.officers.length < cityCap()).sort((a, b) => a.officers.length - b.officers.length)[0];
   if (!dest) return;
   let target = null;
   for (const c of g.cities) if (c.faction !== f && c.faction !== NONE) for (const id of c.officers) if (!isRuler(g, id) && (target == null || g.officers[id].loyalty < g.officers[target].loyalty)) target = id;

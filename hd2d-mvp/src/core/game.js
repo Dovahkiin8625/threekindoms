@@ -8,6 +8,7 @@ import { withBaseMap, mergePack, readPack, setEquipCats, weaponClassOf } from '.
 import { loadCustom, mergeCustom } from './custom.js';
 import { loadCEQ, mergeCustomEquip } from './customequip.js';
 import { aiIncome } from './warliketiers.js';
+import { cheats, cityCap, pay } from './cheats.js';
 import { nameOf, namesOf, setExtra, t, tn, locale } from './i18n.js';
 export const NONE = 7; // city owner value for "no faction"; with a pack's factions (8 on, core/pack.js) its slot is a placeholder
 export const DEAD = 3, SERVING = 2, UNAPPEARED = 1, RONIN = 0;
@@ -297,7 +298,7 @@ export function cityTalent(g, cid) {
   const list = searchQueue(cid), near = [cid, ...roads(cid)];
   return {
     list, head: queueHead(g, list), left: list.filter((i) => g.officers[i].status === UNAPPEARED).length,
-    full: g.cities[cid].officers.length >= 10, ronin: g.officers.filter((o) => o.status === RONIN && near.includes(o.loc)).map((o) => o.id),
+    full: g.cities[cid].officers.length >= cityCap(), ronin: g.officers.filter((o) => o.status === RONIN && near.includes(o.loc)).map((o) => o.id),
   };
 }
 
@@ -306,7 +307,7 @@ export function autoJoin(g, f) {
   if (!head?.ready) return null;
   const id = head.id;
   const c = g.cities[g.factions[f].city];
-  if (!c || c.faction !== f || c.officers.length >= 10) return null;
+  if (!c || c.faction !== f || c.officers.length >= cityCap()) return null;
   g.officers[id].status = SERVING; c.officers.push(id);
   return { id, city: c.id };
 }
@@ -333,7 +334,7 @@ export function followJoin(g, f) {
   if (lord == null || g.officers[lord].status !== SERVING) return null;
   const head = queueHead(g, joinQueue(f)), c = officerCity(g, lord);
   if (c) rulerFirst(g, c);
-  if (!head?.ready || !c || c.officers.length >= 10) return null;
+  if (!head?.ready || !c || c.officers.length >= cityCap()) return null;
   g.officers[head.id].status = SERVING; c.officers.push(head.id);
   return { id: head.id, city: c.id, faction: c.faction, lord };
 }
@@ -519,7 +520,7 @@ async function rotate(g, io) {
     if (rulerTaken(g, f) && !(await succession(g, io, f, g.factions[f].ruler, true))) { if (g.over) return; continue; }
     g.current = f;
     if (talentCount(g) < 30) { g.over = { type: 'talent' }; await io.event({ type: 'talent' }); return; }
-    g.books = books(g, f);
+    g.books = cheats().books ? 99 : books(g, f);
     if (!g.monthDone) {
       g.monthDone = true;
       if (g.month === 3) await io.event({ type: 'income', kind: 'gold', list: income(g, 'gold') });
@@ -568,7 +569,13 @@ export function develop(g, cid, executor, field, cost) {
   const cap = field === 'pop' ? 9999 : 999;
   if (c[field] >= cap) return { ok: false, code: 'full', msg: t('rules.at_cap') };
   if (c.gold < cost) return { ok: false, code: 'gold', msg: t('rules.no_gold') };
-  c.gold -= cost;
+  pay(c, { gold: cost });
+  // 修改器 内政必大成功: the work reaches this field's ceiling at once, whatever the officer's 智力 rolled.
+  if (cheats().domestic) {
+    const was = c[field]; c[field] = cap;
+    c.gov = Math.min(100, c.gov + 2);
+    return { ok: true, gain: c[field] - was, msg: t(`rules.dev_${field}`, { n: field === 'pop' ? (c[field] - was) * 100 : c[field] - was }) };
+  }
   const q = Math.floor((cost * g.officers[executor].int) / 100);
   const d = Math.max(1, Math.floor((q * (r(8) + 10)) / 10));
   const want = field === 'pop' ? Math.max(1, Math.floor(d / 2)) : d;
@@ -582,7 +589,8 @@ export function prevent(g, cid, executor, cost) {
   const c = g.cities[cid], r = rng(g);
   if (c.disaster >= 99) return { ok: false, code: 'full', msg: t('rules.prevent_full') };
   if (c.gold < cost) return { ok: false, code: 'gold', msg: t('rules.no_gold') };
-  c.gold -= cost;
+  pay(c, { gold: cost });
+  if (cheats().domestic) { const was = c.disaster; c.disaster = 99; return { ok: true, gain: c.disaster - was, msg: t('rules.prevent_done', { n: c.disaster - was }) }; }
   const q = Math.floor((cost * g.officers[executor].int) / 100), d = Math.max(1, Math.floor((q * (6 + r(5))) / 10));
   const before = c.disaster; c.disaster = Math.min(99, before + d);
   return { ok: true, gain: c.disaster - before, msg: t('rules.prevent_done', { n: c.disaster - before }) };
@@ -592,8 +600,8 @@ export function reward(g, cid, target, gold, treasure = false) {
   if (o.loyalty >= 90) return { ok: false, code: 'full', msg: t('rules.loyalty_high') };
   const V = g.officers[g.factions[c.faction].ruler].virtue;
   let inc;
-  if (treasure) { if (c.treasure < 1) return { ok: false, code: 'treasure', msg: t('rules.no_treasure') }; c.treasure--; inc = Math.floor(((Math.floor(V / 10) + 3) * (10 + r(7))) / 10); }
-  else { if (gold < 10 || c.gold < gold) return { ok: false, code: 'gold', msg: t('rules.no_gold') }; c.gold -= gold; inc = Math.floor(((Math.floor(V / 10) + Math.floor(gold / 20)) * (7 + r(4))) / 10); }
+  if (treasure) { if (c.treasure < 1) return { ok: false, code: 'treasure', msg: t('rules.no_treasure') }; pay(c, { treasure: 1 }); inc = Math.floor(((Math.floor(V / 10) + 3) * (10 + r(7))) / 10); }
+  else { if (gold < 10 || c.gold < gold) return { ok: false, code: 'gold', msg: t('rules.no_gold') }; pay(c, { gold }); inc = Math.floor(((Math.floor(V / 10) + Math.floor(gold / 20)) * (7 + r(4))) / 10); }
   const before = o.loyalty; o.loyalty = Math.min(99, before + inc);
   return { ok: true, gain: o.loyalty - before, msg: t('rules.reward_done', { who: name(target), n: o.loyalty - before }) };
 }
@@ -601,7 +609,8 @@ export function charity(g, cid, gold, rice) {
   const c = g.cities[cid], r = rng(g);
   if (c.gov >= 100) return { ok: false, code: 'full', msg: t('rules.gov_full') };
   if ((!gold && !rice) || c.gold < gold || c.rice < rice) return { ok: false, code: 'gold', msg: t('rules.no_gold_rice') };
-  c.gold -= gold; c.rice -= rice;
+  pay(c, { gold, rice });
+  if (cheats().domestic) { const was = c.gov; c.gov = 100; return { ok: true, gain: c.gov - was, msg: t('rules.gov_up', { n: c.gov - was }) }; }
   const Vg = g.officers[c.officers[0]].virtue;
   const q = Math.floor(((gold + rice) * Vg) / 2000), d = Math.floor((q * (10 + r(7))) / 10);
   const before = c.gov; c.gov = Math.min(100, before + d);
@@ -620,7 +629,7 @@ export function study(g, cid, id) {
   if (o.int >= 80) return { ok: false, code: 'full', msg: t('rules.int_cap') };
   const [cost, base] = studyFee(o.int);
   if (c.gold < cost) return { ok: false, code: 'gold', msg: t('rules.no_gold') };
-  c.gold -= cost; const inc = base + r(5); o.int += inc;
+  pay(c, { gold: cost }); const inc = base + r(5); o.int += inc;
   return { ok: true, gain: inc, cost, msg: t('rules.study_done', { who: name(id), n: inc, cost }) };
 }
 export function heal(g, cid, id) {
@@ -628,7 +637,7 @@ export function heal(g, cid, id) {
   if (!D.cities[cid].facilities.hospital) return { ok: false, code: 'facility', msg: t('rules.no_hospital') };
   if (o.hp >= max) return { ok: false, code: 'full', msg: t('rules.hp_full') };
   if (c.gold < 50) return { ok: false, code: 'gold', msg: t('rules.no_gold') };
-  c.gold -= 50; const before = o.hp; o.hp = Math.min(max, o.hp + 35 + r(11));
+  pay(c, { gold: 50 }); const before = o.hp; o.hp = Math.min(max, o.hp + 35 + r(11));
   return { ok: true, gain: o.hp - before, cost: 50, msg: t('rules.heal_done', { who: name(id), n: o.hp - before }) };
 }
 export const conscriptMax = (c) => Math.floor(Math.min(Math.max(0, 10000 - c.reserve), Math.floor(c.gold / 20) * 100) / 100);
@@ -644,7 +653,7 @@ export function conscriptNeed(g, c) {
 export function conscript(g, cid, hundreds) {
   const c = g.cities[cid];
   if (hundreds < 1 || hundreds > conscriptMax(c)) return { ok: false, msg: t('rules.cannot_conscript') };
-  c.gold -= 20 * hundreds; c.reserve += 100 * hundreds;
+  pay(c, { gold: 20 * hundreds }); c.reserve += 100 * hundreds;
   return { ok: true, msg: t('rules.conscript_done', { n: hundreds * 100 }) };
 }
 // 分兵 (5.9 §8): round to 100, +100 while ≤999 (so 1000 max), −100 keeps reserve ≤10000. No book.
@@ -659,7 +668,7 @@ export function moveOfficers(g, from, to, ids) {
   const a = g.cities[from], b = g.cities[to];
   if (!roads(from).includes(to)) return { ok: false, msg: t('rules.move_road') };
   if (b.faction !== a.faction && b.faction !== NONE) return { ok: false, msg: t('rules.move_own') };
-  if (b.officers.length + ids.length > 10) return { ok: false, msg: t('rules.move_full') };
+  if (b.officers.length + ids.length > cityCap()) return { ok: false, msg: t('rules.move_full') };
   const f = a.faction, ruler = g.factions[f].ruler;
   a.officers = a.officers.filter((x) => !ids.includes(x));
   b.officers.push(...ids);
@@ -687,7 +696,7 @@ export function buyRice(g, cid, rice) {
   if (!buy) return { ok: false, code: 'facility', msg: t('rules.no_market') };
   const max = Math.ceil((c.gold * buy) / 100); rice = Math.min(rice, max, 9999 - c.rice);
   if (rice <= 0) return { ok: false, code: 'gold', msg: t('rules.no_gold') };
-  c.gold = Math.max(0, c.gold - Math.floor((rice * 100) / buy)); c.rice += rice;
+  pay(c, { gold: Math.floor((rice * 100) / buy) }); c.rice += rice;
   return { ok: true, msg: t('rules.buy_rice_done', { n: rice }) };
 }
 export function sellRice(g, cid, rice) {
@@ -728,7 +737,7 @@ export function buyEquip(g, cid, id, eq) {
   if (!D.cities[cid].facilities.weapons || !D.cities[cid].shop.includes(eq)) return { ok: false, msg: t('rules.not_sold') };
   const block = equipBlock(g, id, eq); if (block) return { ok: false, msg: t('rules.equip_block', { item: equipName(eq), why: block }) };
   if (c.gold < e.price) return { ok: false, code: 'gold', msg: t('rules.no_gold') };
-  c.gold -= e.price;
+  pay(c, { gold: e.price });
   return { ok: true, msg: wearEquip(g, id, eq) };
 }
 
@@ -740,9 +749,15 @@ const band = (v) => (v <= 40 ? 40 : v <= 80 ? 80 : 99);
 export const SANGU_VISITS = 3;
 export function search(g, cid, executor) {
   const c = g.cities[cid], o = g.officers[executor], r = rng(g);
-  const n = Math.min(10, c.officers.length);
+  const n = Math.min(cityCap(), c.officers.length);
   const row = D.search_outcomes[`${Math.max(1, n)},${band(o.int)},${band(o.virtue)}`];
-  const full = c.officers.length >= 10;
+  const full = c.officers.length >= cityCap();
+  // 修改器 搜索必得将: whoever this city has to offer is found and comes at once, whatever the table rolled — the
+  // city's cap does not stop him either (the column's 「无视概率表与满员」), so a full city may take one more.
+  if (cheats().search) {
+    const found = searchCandidate(g, cid);
+    if (found != null) { const who = name(found); join(g, cid, found); return { ok: true, msg: t('rules.will_serve', { who }), joined: found }; }
+  }
   const head = g.sangu && !full ? queueHead(g, searchQueue(cid)) : null;
   if (head?.ready) {
     const v = g.visits ||= {};
@@ -766,6 +781,8 @@ export function search(g, cid, executor) {
   if (res === 4) { const v = 1 + r(3); c.treasure = Math.min(99, c.treasure + v); return { ok: true, code: 'treasure', n: v, msg: tn('rules.found_treasure', v) }; }
   if (res === 8) return { ok: true, nothing: true, msg: t('rules.found_nothing') };
   const who = g.officers[cand];
+  // 修改器 招揽必成功: an offer, a 心向 man or a refusal alike come over at once (and the offer costs nothing).
+  if (cheats().canHire) { join(g, cid, cand); return { ok: true, msg: t('rules.will_serve', { who: name(cand) }), joined: cand }; }
   if (res === 5) { join(g, cid, cand); return { ok: true, msg: t('rules.will_serve', { who: name(cand) }), joined: cand }; }
   if (res === 6) return { ok: true, offer: cand, price: Math.floor((who.hp + who.war + who.int) / 3), msg: t('rules.asks_price', { who: name(cand), n: Math.floor((who.hp + who.war + who.int) / 3) }) };
   const pf = preferOf(g, cand);
@@ -781,8 +798,9 @@ function searchCandidate(g, cid) {
 }
 export function hire(g, cid, id, price) {
   const c = g.cities[cid];
+  if (cheats().canHire) price = 0;
   if (c.gold < price) return { ok: false, code: 'gold', msg: t('rules.no_gold') };
-  c.gold -= price; join(g, cid, id);
+  pay(c, { gold: price }); join(g, cid, id);
   return { ok: true, msg: t('rules.hired', { who: name(id) }), joined: id };
 }
 function join(g, cid, id) {
@@ -1006,11 +1024,11 @@ export function breakAlliance(g, me, target) {
 const LURE = [[30, 5000, 250], [40, 4000, 450], [50, 3000, 900], [60, 2000, 1300], [70, 1000, 2000], [75, 0, 2400]];
 export function lure(g, cid, actor, id) {
   const r = rng(g), c = g.cities[cid], a = g.officers[actor], o = g.officers[id];
-  if (c.officers.length >= 10) return { ok: false, msg: t('rules.city_full') };
+  if (c.officers.length >= cityCap()) return { ok: false, msg: t('rules.city_full') };
   if (isRuler(g, id)) return { ok: false, msg: t('rules.lure_ruler') };
   const row = LURE.find(([l]) => o.loyalty <= l);
   const p = row ? Math.floor((a.int * a.virtue + row[1] + 100 * (a.level - 1)) / row[2]) : 0;
-  if (roll100(r) >= p) return { ok: true, msg: t('rules.lure_failed', { who: name(id) }), failed: true };
+  if (!cheats().plot && roll100(r) >= p) return { ok: true, msg: t('rules.lure_failed', { who: name(id) }), failed: true };
   const from = officerCity(g, id);
   from.officers = from.officers.filter((x) => x !== id); if (!from.officers.length) from.faction = NONE;
   c.officers.push(id); o.loyalty = recruitLoyalty(g.officers[g.factions[c.faction].ruler].virtue, o.loyalty);
@@ -1020,6 +1038,7 @@ export function sow(g, actor, id) {
   const r = rng(g), a = g.officers[actor], o = g.officers[id];
   if (isRuler(g, id)) return { ok: false, msg: t('rules.sow_ruler') };
   const p = Math.floor((byteOrRaw(a.int + a.virtue) * Math.max(98 - o.loyalty, 0)) / 100);
+  if (cheats().plot) { const now = o.loyalty; o.loyalty = 0; return { ok: true, gain: now, msg: t('rules.sow_done', { who: name(id), n: now, now: 0 }) }; }
   if (roll100(r) >= p) return { ok: true, msg: t('rules.sow_failed', { who: name(id) }), failed: true };
   const loss = Math.floor(a.int / 20) + (r(256) & 3);
   if (!loss) return { ok: true, msg: t('rules.sow_failed', { who: name(id) }), failed: true };

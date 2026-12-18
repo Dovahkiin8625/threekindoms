@@ -2,6 +2,7 @@
 // 出阵 (5.9 §7), 战后 (6.10 §3–6), AI 自动战 (6.5 第五/六批).
 import { markFought } from './warlike.js';
 import { data, rng, NONE, DEAD, SERVING, RONIN, roads, officerCity, capturedLoyalty, recruitLoyalty, addExp, citiesOf, kill, isRuler } from './game.js';
+import { cityCap } from './cheats.js';
 
 // Remove the expedition from its source city and empty the target into the defender's war chest.
 export function setupWar(g, { from, to, ids, commander, gold, rice }) {
@@ -35,7 +36,7 @@ export function retreatCity(g, battleCity, f, prefer = null) {
   let best = null;
   for (const n of roads(battleCity)) {
     const c = g.cities[n];
-    if (c.faction === f && c.officers.length < 10 && (best == null || c.officers.length < g.cities[best].officers.length)) best = n;
+    if (c.faction === f && c.officers.length < cityCap() && (best == null || c.officers.length < g.cities[best].officers.length)) best = n;
   }
   if (best != null) return best;
   let neutral = null;
@@ -45,7 +46,7 @@ export function retreatCity(g, battleCity, f, prefer = null) {
 function place(g, f, ids, cid) {
   const c = g.cities[cid];
   if (c.faction === NONE) c.faction = f;
-  for (const id of ids) { if (c.officers.length >= 10) return ids.slice(ids.indexOf(id)); c.officers.push(id); }
+  for (const id of ids) { if (c.officers.length >= cityCap()) return ids.slice(ids.indexOf(id)); c.officers.push(id); }
   return [];
 }
 function toRoninAt(g, id, cid) { const o = g.officers[id]; o.status = RONIN; o.loc = cid; }
@@ -97,7 +98,7 @@ export function resolveWar(g, war, res) {
       if (id === keep || p == null) return true;
       if (p === 'ronin' && !isRuler(g, id)) { const n = roads(war.city)[r(8)]; toRoninAt(g, id, n ?? war.city); return false; }
       const c = g.cities[p];
-      if (c && (c.faction === f || c.faction === NONE) && c.officers.length < 10) { place(g, f, [id], p); return false; }
+      if (c && (c.faction === f || c.faction === NONE) && c.officers.length < cityCap()) { place(g, f, [id], p); return false; }
       return true;
     });
   };
@@ -108,7 +109,7 @@ export function resolveWar(g, war, res) {
   for (const { id, city: dest } of walked) {
     const f = res.survivors[winSide].includes(id) ? winF : loseF;
     let over = g.cities[dest].faction === f || g.cities[dest].faction === NONE ? place(g, f, [id], dest) : [id];
-    if (over.length && g.noWarDeath && isRuler(g, id)) { const c = citiesOf(g, f).find((c) => c.officers.length < 10); if (c) over = place(g, f, [id], c.id); }
+    if (over.length && g.noWarDeath && isRuler(g, id)) { const c = citiesOf(g, f).find((c) => c.officers.length < cityCap()); if (c) over = place(g, f, [id], c.id); }
     if (over.length) toRoninAt(g, id, dest);
   }
   let queue = [...res.survivors[winSide].filter((id) => !left.has(id)), ...prisoners], back = loserQueue(res);

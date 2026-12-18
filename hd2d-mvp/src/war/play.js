@@ -382,5 +382,15 @@ export function makePlay(wv) {
     check();
   }
   function endTurn() { if (st.busy || st.confirm || st.strike || field.turn !== human || !wv.endHuman) return; st.peek = null; const f = wv.endHuman; wv.endHuman = null; f(); }
-  return { lock, faceToward, pose, moveAlong, burst, lossNum, tellLevelUps, qimenBeat, lunge, recoil, playAttack, rect, castOn, playStrategy, playRun, check, aiSide, loop, endTurn };
+  // 修改器 立即胜利 (core/cheats.js): the war ends for the other side at once, whatever this one is waiting on — the
+  // formation screen (wv.endDeploy) or our own day (wv.endHuman). The loop's own `while (!field.over)` then settles it
+  // through check(), so the ordinary result()/resolveWar occupancy still runs.
+  function cheatWin() {
+    if (!field.human || field.over) return false;
+    field.end(field.human === 'att' ? 'def' : 'att', 'cheat');
+    if (st.deploying && wv.endDeploy) { const d = wv.endDeploy; wv.endDeploy = null; st.deploying = false; ui.deploy?.(false); d(); }
+    else if (wv.endHuman) { const d = wv.endHuman; wv.endHuman = null; d(); }
+    return true;
+  }
+  return { lock, faceToward, pose, moveAlong, burst, lossNum, tellLevelUps, qimenBeat, lunge, recoil, playAttack, rect, castOn, playStrategy, playRun, check, aiSide, loop, endTurn, cheatWin };
 }

@@ -114,6 +114,7 @@ export function createWarView(ctx, field) {
     openStrategies: wv.openStrategies, commitCast: wv.commitCast, runCount: wv.runCount, openAttacks: wv.openAttacks, commitAttack: wv.commitAttack, attack: wv.commitAttack, locate: wv.locate,
     keepInView: wv.keepInView, seenClearAt: wv.seenClearAt, recast: wv.recast, finishDeploy: wv.finishDeploy, cancel: wv.cancel, st: wv.st,
     playStrategy: wv.playStrategy, playAttack: wv.playAttack, // also driven by tests/war.test.mjs and tests/levelup.test.mjs
+    cheatWin: wv.cheatWin, // 修改器 立即胜利 (src/core/cheats.js): settles the war at once, formation screen or our day
     faceToward: (u, x, z) => wv.faceToward(wv.views.get(u), new THREE.Vector3(x, 0, z)), // review captures and tests: turn a figure as if he marched that way
     facing: (u) => { const v = wv.views.get(u); return { row: v.frames?.[v.frame] ?? null, flip: v.flip }; },
     get myTurn() { return field.turn === wv.human && !field.over; }, // the frame-rate watch (src/app.js) judges only the player's own idle turn

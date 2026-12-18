@@ -169,5 +169,6 @@
  "warui.vs_melee": "Melee",
  "warui.vs_duel": "Duel",
  "warui.side_me": "{name} ({role}) Mobility",
- "warui.side_foe": "{name} Mobility"
+ "warui.side_foe": "{name} Mobility",
+ "warui.why_cheat": "by the modifier"
 }

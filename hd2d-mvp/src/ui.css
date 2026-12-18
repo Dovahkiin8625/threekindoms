@@ -1927,3 +1927,48 @@ body.phone .panel.modal[data-modal=settings] .sysmenu-group { margin-top: 2px; p
 body.phone .co-item.eq .co-mini.eq { width: 38px; height: 38px; }
 body.phone .co-art.eq { width: 30vw; height: 30vw; }
 body.phone .co-grid.eq { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+
+/* ---- 修改器 (app.js openCheats): 左栏分类, 右栏列表 + 表单, 全是墨底金线 ---- */
+.panel.modal[data-modal=cheats] { min-width: min(980px, 96vw); }
+.ch-head .ch-hint { display: block; margin: 0 0 8px; font: 400 12px/1.6 var(--hud-mono); color: var(--hud-dim); letter-spacing: .04em; }
+.ch-box { display: grid; grid-template-columns: max-content 1fr; align-items: start; gap: 0; border-top: 1px solid var(--hud-line); }
+.ch-tabs { display: flex; flex-direction: column; gap: 1px; padding: 10px 14px 10px 0; border-right: 1px solid var(--hud-line); }
+.ch-tabs .btn { min-width: 96px; margin: 0; padding: 9px 12px 9px 11px; background: none; border: 0; border-left: 2px solid transparent; border-radius: 0; box-shadow: none;
+  text-align: left; font: 400 14px/1.4 var(--serif); letter-spacing: .22em; color: var(--hud-dim); }
+.ch-tabs .btn:hover { background: #ffffff07; color: #fff; border-left-color: #ffffff2e; }
+.ch-tabs .btn[aria-selected=true] { color: #fff; border-left-color: var(--gold); }
+.ch-body { min-width: 0; max-height: min(64vh, 600px); overflow: hidden auto; padding: 10px 0 4px 18px; }
+.ch-pane { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ch-list { display: flex; flex-direction: column; gap: 1px; max-height: min(60vh, 560px); overflow: hidden auto; border: 1px solid var(--hud-line); }
+.ch-item { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; margin: 0; padding: 6px 9px; background: none; border: 0; border-left: 2px solid transparent;
+  border-radius: 0; box-shadow: none; text-align: left; font: 400 13px/1.5 var(--serif); color: var(--ink); cursor: pointer; }
+.ch-item small { font: 400 11px/1.4 var(--hud-mono); color: var(--hud-dim); white-space: nowrap; }
+.ch-item:hover { background: #ffffff08; }
+.ch-item.on { background: #ffffff0d; border-left-color: var(--gold); color: #fff; }
+.ch-form { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ch-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 10px; padding: 5px 6px; border-bottom: 1px solid var(--hud-line-2); cursor: default; }
+.ch-lbl { font: 400 13px/1.4 var(--serif); color: var(--hud-dim); letter-spacing: .1em; }
+.ch-in { width: 100%; min-width: 0; box-sizing: border-box; padding: 4px 7px; background: #0d0f11; color: var(--ink); border: 1px solid var(--hud-line); border-radius: 0;
+  font: 400 13px/1.5 var(--hud-mono); }
+.ch-in:focus { outline: none; border-color: var(--gold); color: #fff; }
+.ch-chks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 12px; }
+.ch-chk { display: flex; align-items: center; gap: 8px; padding: 5px 6px; font: 400 13px/1.4 var(--serif); color: var(--ink); cursor: pointer; border-bottom: 1px solid var(--hud-line-2); }
+.ch-chk:hover { background: #ffffff07; }
+.ch-chk input { width: 14px; height: 14px; accent-color: var(--gold); }
+.ch-sect { margin: 12px 0 2px; padding-top: 8px; border-top: 1px solid var(--hud-line); font: 400 13px/1.4 var(--serif); letter-spacing: .22em; color: var(--gold); }
+.ch-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0 12px; max-height: 220px; overflow: hidden auto; }
+.ch-mates { display: flex; flex-direction: column; gap: 1px; max-height: 240px; overflow: hidden auto; }
+.ch-mate { display: grid; grid-template-columns: minmax(0, 1fr) 130px; align-items: center; gap: 10px; padding: 4px 6px; border-bottom: 1px solid var(--hud-line-2); font: 400 13px/1.5 var(--serif); }
+.ch-bring { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 10px; margin-top: 8px; }
+.ch-bring .btn { white-space: nowrap; }
+.ch-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hud-line); }
+body.phone .panel.modal[data-modal=cheats] { min-width: 0; }
+body.phone .ch-box { grid-template-columns: 1fr; }
+body.phone .ch-tabs { flex-direction: row; flex-wrap: wrap; padding: 6px 0; border-right: 0; border-bottom: 1px solid var(--hud-line); }
+body.phone .ch-tabs .btn { min-width: 0; padding: 6px 10px; border-left: 0; border-bottom: 2px solid transparent; text-align: center; }
+body.phone .ch-tabs .btn[aria-selected=true] { border-bottom-color: var(--gold); }
+body.phone .ch-body { max-height: 66vh; padding: 10px 0 0; }
+body.phone .ch-pane { grid-template-columns: 1fr; }
+body.phone .ch-list { max-height: 160px; }
+.ch-pane.solo { grid-template-columns: minmax(0, 1fr); }
+.ch-pane.solo .ch-chks { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }

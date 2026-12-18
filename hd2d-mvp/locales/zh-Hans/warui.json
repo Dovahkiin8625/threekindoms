@@ -169,5 +169,6 @@
  "warui.vs_melee": "白兵",
  "warui.vs_duel": "单挑",
  "warui.side_me": "{name}({role})机动力",
- "warui.side_foe": "{name}机动力"
+ "warui.side_foe": "{name}机动力",
+ "warui.why_cheat": "修改器判定"
 }
