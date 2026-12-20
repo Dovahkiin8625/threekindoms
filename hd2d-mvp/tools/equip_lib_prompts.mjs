@@ -1,77 +1,91 @@
-// Prompts for the 40 built-in pictures a custom piece of equipment may wear (tools/gen_equip_lib.sh →
-// ComfyUI's image_qwen_image_2_1_t2i), cut to assets/ai/icon/equip/lib/<w|a><01..20>.webp by tools/slice_equip_lib.py.
-// Same hand as tools/equip_icon_prompts.mjs (the 32 original icons), so a custom piece stands beside them in the shop.
+// Prompts for the built-in pictures a custom piece of equipment may wear.
+// 2026-12-21: the shelf is the 热血传奇 wardrobe the player knows — 祖玛 → 圣战/法神/天尊 (魔龙那三件 雷霆/烈焰/光芒 暂时不做),
+// weapons and clothes only, three of each tier per class (戰/法/道). Each icon is painted FROM the real in-game
+// weapon/clothes picture: ComfyUI's image_qwen_image_2_1_image_edit (E:/tmp/qwen_edit.mjs) with the reference at
+// E:/tmp/mir_ref/prep/mir_<art>.png, then cut to assets/ai/icon/equip/lib/<w|a><01..06>.webp by tools/slice_equip_lib.py.
+// (游戏安装目录 E:/热血传奇 的 Items.wzl／stateitem.wzl 里，内观图只是 32×23 的 8 位索引位图、调色板在客户端里，
+//  像素量撑不起 CG 重绘，所以原图取同款装备的官方高清图。)
+// The names the picker prints are ui.equip.lib_* (locales/*/ui.json).
 //   node hd2d-mvp/tools/equip_lib_prompts.mjs weapons|armor [n]   → prints the prompt
 //   node hd2d-mvp/tools/equip_lib_prompts.mjs --forms [weapons|armor]
-//   node hd2d-mvp/tools/equip_lib_prompts.mjs --jobs <file.json>  → the job list for E:/tmp/qwen_t2i.mjs
+//   node hd2d-mvp/tools/equip_lib_prompts.mjs --jobs <file.json>  → the job list for E:/tmp/qwen_edit.mjs
 export const WEAPONS = [
-  'a short dagger with a leaf-shaped iron blade, a plain cross guard and a cord-wrapped grip',
-  'a plain straight double-edged steel sword, a simple bronze guard and a leather-wrapped hilt',
-  'a long single-edged sabre with a ring pommel and a narrow fuller running down the back of the blade',
-  'a heavy broad chopping blade with a thick spine and a short iron guard, battle-worn edge',
-  'two crossed short swords, slim blades, red cord bindings on the grips',
-  'a slender thrusting sword with a narrow square-section blade and a small round guard',
-  'a long-handled glaive with a broad crescent-moon blade, a dark lacquered shaft and an iron butt cap',
-  'a long-handled sabre with a hooked spur on the back of the blade and a red tassel at the socket',
-  'a long-handled weapon headed by three sharp points, the middle one longest, a dark shaft',
-  'a short spear with a leaf-shaped steel head on a plain wooden shaft',
-  'a long spear with a slim steel head, a red tassel below the socket and a dark shaft',
-  'a halberd with a tall spear point flanked by two crescent side blades, lacquered shaft, red tassels',
-  'a single-bladed battle axe with a broad crescent head on a long reinforced haft',
-  'a double-headed war axe, two symmetrical crescent blades, an iron-banded haft',
-  'a spiked mace whose head is a wolf-tooth club studded with blunt iron teeth, a wrapped grip',
-  'a war hammer with a square iron head and a short claw on the back, an iron-banded haft',
-  'an iron staff, a plain heavy metal rod with ridged ends and a leather-wrapped middle',
-  'a pair of hooked swords, each blade curving into a hook at the tip with a crescent guard',
-  'a meteor hammer: a spiked iron ball on a long chain, the chain coiled and the ball foremost',
-  'a ceremonial straight sword with gold inlaid stars down the blade and a jade-studded pommel',
+  // 祖玛 (祖玛教主的三神兵)
+  { art: 'w01', name: '裁决之杖', look: 'a heavy war rod of black iron, a thick blunt head with four angular flanges, a gold-wrapped butt and a leather grip' },
+  { art: 'w02', name: '骨玉权杖', look: 'a tall staff of pale jointed bone segments bound with jade rings, its head a knot of carved bone claws around a glowing jade orb' },
+  { art: 'w03', name: '龙纹剑', look: 'a CURVED single-edged sabre with a golden dragon-shaped guard and a dark blade etched with dragon scales, not a straight sword' },
+  // 圣战／法神／天尊 (赤月)
+  { art: 'w04', name: '屠龙', look: 'an enormous single-edged broadsword, a black steel blade with hooked teeth along its spine, a golden dragon-head guard and a long two-hand grip' },
+  { art: 'w05', name: '噬魂法杖', look: 'a staff whose shaft is two strands twisted together like a braid, its head a spiked claw holding a dark orb wreathed in violet light' },
+  { art: 'w06', name: '逍遥扇', look: 'a large fully-opened folding fan, a gold-and-jade fan leaf with a round medallion at its centre, spiked ribs along the top and a beaded handle' },
 ];
 export const ARMORS = [
-  'a cuirass of stiff brown boiled-leather plates laced together with dark cord',
-  'a lamellar iron armour of small rectangular plates laced in rows, shoulder guards and a belt',
-  'a scale armour of small overlapping iron scales, dark teal, with bronze rims at the collar',
-  'a brigandine of riveted cloth-covered plates, rows of iron rivets, a wide belt',
-  'a full steel plate armour with rounded pauldrons, a breastplate and articulated faulds',
-  'a padded cloth armour of thick quilted layers, ochre fabric with leather straps',
-  'a studded leather war vest, dark hide set with iron studs and buckled sides',
-  'a bronze ceremonial cuirass with embossed beast masks at the chest and a red sash',
-  'a simple iron helmet with a rounded crown, brow plate and a short neck guard, on a stand',
-  'a heavy iron helmet with a face mask, a crest ridge and a cheek guards, on a stand',
-  'a long scholar robe of pale grey silk with dark trim and a wide sash, EMPTY and laid out flat with the sleeves spread wide, like a costume on a table, hollow, nothing inside it',
-  'a long white feather cloak of layered crane plumage with dark trim, EMPTY and hung open from a plain wooden peg, hollow, nothing inside it',
-  'a fur-lined war coat of dark hide with a thick collar of grey fur and bone toggles, EMPTY and hung open on a plain wooden hanger, hollow, nothing inside it',
-  'a chainmail hauberk of fine iron rings with a hood, EMPTY and hung open from a plain wooden peg, its sleeves hanging down, hollow, nothing inside it, no pole, no staff',
-  'a bamboo and lacquered wood cuirass, rectangular panels stitched with red cord, EMPTY, front view, hollow, nothing inside it',
-  'a pair of large shoulder guards of lacquered iron plates laced with red cord',
-  'a war skirt of hanging lacquered iron plates, four tassets laced with red cord',
-  'a pair of iron forearm bracers with riveted cuffs, laid side by side, front view, hollow, no hands in them',
-  'an ornate general armour with gold-trimmed pauldrons, a lion-head belt clasp and a red silk cape, an EMPTY hollow suit standing open on a plain wooden armour stand, nothing inside it, no head',
-  'a dark lacquered armour with silver studs, red silk cords and a high collar, an EMPTY hollow suit standing open on a plain wooden armour stand, nothing inside it, no head',
+  // 祖玛 (战神盔甲 / 恶魔长袍 / 幽灵战衣)
+  { art: 'a01', name: '战神盔甲', look: 'a warrior plate armour of deep green lacquered steel with red-gold shoulder flares, a red chest emblem and a dark red cape at the back' },
+  { art: 'a02', name: '恶魔长袍', look: 'a mage outfit: a tall conical hat over a tattered brown-and-violet robe, a red sash at the waist and blue trousers beneath' },
+  { art: 'a03', name: '幽灵战衣', look: 'a taoist long coat of warm white cloth, two gold chest plates with a red jewel, a crimson sash and a gold-trimmed split hem' },
+  // 圣战／法神／天尊 (赤月)
+  { art: 'a04', name: '圣战宝甲', look: 'a silver plate armour with jade-green engravings, a snarling beast-face breastplate with red eyes, horn-like shoulder spikes and small wing fins at the back' },
+  { art: 'a05', name: '法神披风', look: 'a mage robe of crimson and gold with white cape panels and a horned headpiece' },
+  { art: 'a06', name: '天尊道袍', look: 'a long taoist robe in white, teal and violet with a wide cape hanging from the shoulders and gold-trimmed hem' },
 ];
-const STYLE = `Style: hand-painted game item icon in the same hand as a HD-2D three-kingdoms tactics game (in the manner of
-Octopath Traveler / Triangle Strategy): soft painterly shading, a warm dark-brown contour line, warm late-morning light
-from the upper left, muted natural palette with small bright accents, slightly weathered materials.
-ONE single piece, drawn alone, large, about 80% of the image, its whole shape visible and uncropped: long weapons laid
-diagonally at about 45 degrees with the tip toward the upper right; armour and helmets shown upright in three-quarter
-front view.
-Backdrop: a perfectly flat pure magenta (#FF00FF) with no gradient, no texture, no shadow on it; the piece must not use
-magenta or pink. Do NOT draw a frame, border, text, Chinese characters, numbers, watermark or signature. No hands,
-no figures, no mannequin.`;
+const STYLE = `Look: a premium cinematic CG item render, the kind a modern AAA fantasy game puts on its equipment
+codex page — photoreal materials rendered in 3D, not a flat painting.
+Materials: physically-based surfaces with real micro-detail — blackened and brushed steel with a fine machining grain,
+tempered blue-gold heat tint at the edges, tarnished gold filigree with tiny dents, cracked lacquer, hand-stitched
+leather wrap, worn silk with a visible weave and frayed threads, gemstones with internal refraction and bright cores,
+chipped and scratched edges, faint rust in the recesses, dust in the crevices.
+Lighting: one strong warm key light from the upper left with crisp specular highlights and a razor-sharp edge
+highlight along the silhouette, plus a cool cyan-violet rim light from behind; deep contrast, deep shadows, high dynamic
+range, extremely sharp focus, no depth-of-field blur.
+Magic: the item is alive with magic — emissive glow breathing out of its engraved runes, jewel sockets and blade
+grooves; a thin curl of spark particles and embers drifting along the surface; a soft aura halo hugging the object's
+own outline. The effects are tight to the piece and must not wash out its shape or its material detail.
+Composition: ONE single piece, drawn alone, large, about 80% of the image, its whole shape visible and uncropped:
+weapons laid diagonally at about 45 degrees with the tip toward the upper right; armour and clothes shown upright,
+facing the viewer.
+Backdrop: a perfectly flat pure magenta (#FF00FF) with no gradient, no texture, no fog, no shadow on it, and the glow
+must not tint it — the piece itself must not be magenta or pink. Do NOT draw a frame, border, text, Chinese characters,
+numbers, watermark or signature. No hands, no human figure, no mannequin, no scenery, no ground.`;
 export function prompt(kind, n) {
-  const form = (kind === 'armor' || kind === 'armors' ? ARMORS : WEAPONS)[n];
-  return `A single game item icon on a flat pure magenta (#FF00FF) background.\nItem: ${form}.\n${STYLE}`;
+  const isArmor = kind === 'armor' || kind === 'armors';
+  const it = (isArmor ? ARMORS : WEAPONS)[n];
+  const head = isArmor
+    ? `A product shot of an EMPTY suit of clothes — a hollow garment standing on its own, the collar open onto darkness.
+There is NO person inside: no head, no face, no skin, no hands, no legs, and nothing held in any hand.
+`
+    : '';
+  const empty = isArmor
+    ? `\nKeep it hollow: the reference may show someone wearing it holding a weapon — take the garment only, throw the
+body and the weapon away, and leave the garment standing open by itself.`
+    : '';
+  return `${head}Use the reference picture as the design. Rebuild THAT object — ${it.look} — as a detailed CG item render,
+keeping its silhouette, proportions, materials and colours faithful to the reference.${empty}
+Remove everything that belongs to the screenshot: interface frames, buttons, stat text, item grid, watermark, scenery
+and any other objects around it.
+The reference may be small, blurry or low-poly — give it full CG detail, crisp bevels, sharp material definition and
+magical glow that the reference could not show, but do NOT redesign the shape and do not add new parts that are not in
+the reference.
+${STYLE}`;
 }
-export const art = (kind, n) => `${(kind === 'armor' || kind === 'armors' ? 'a' : 'w')}${String(n + 1).padStart(2, '0')}`;
+export const art = (kind, n) => (kind === 'armor' || kind === 'armors' ? ARMORS : WEAPONS)[n].art;
 if (process.argv[1] && process.argv[1].endsWith('equip_lib_prompts.mjs')) {
   const [a, b] = process.argv.slice(2);
-  if (a === '--forms') (b === 'armor' ? ARMORS : WEAPONS).forEach((f, i) => console.log(art(b ?? 'weapons', i), f));
+  if (a === '--forms') (b === 'armor' ? ARMORS : WEAPONS).forEach((f, i) => console.log(art(b ?? 'weapons', i), f.name, f.look));
   else if (a === '--jobs') {
     const { writeFileSync } = await import('node:fs');
     const out = [];
-    for (const [kind, forms] of [['weapons', WEAPONS], ['armor', ARMORS]]) for (let i = 0; i < forms.length; i++) {
-      out.push({ name: art(kind, i), prefix: `equip_lib/${art(kind, i)}`, out: `E:/tmp/equip_lib/${art(kind, i)}.png`,
-        prompt: prompt(kind, i), negative: 'text, letters, watermark, frame, border, human, hand, person, grid',
-        width: 1024, height: 1024, seed: 7000 + i + (kind === 'armor' ? 40 : 0), steps: 26, cfg: 1 });
+    for (const [kind, list] of [['weapons', WEAPONS], ['armor', ARMORS]]) {
+      for (let i = 0; i < list.length; i++) {
+        const it = list[i];
+        out.push({
+          name: it.art, prefix: `equip_lib4/${it.art}`, out: `E:/tmp/equip_lib4/${it.art}.png`,
+          images: [`E:/tmp/mir_ref/prep/mir_${it.art}.png`],
+          prompt: prompt(kind, i),
+          negative: 'text, letters, watermark, frame, border, UI, human, hand, face, person, scenery, ground, plain flat cel shading, cartoon, low detail, extra objects, magenta item, pink glow',
+          resolution: 1536, seed: 8100 + i + (kind === 'armor' ? 40 : 0), steps: 32, cfg: 1,
+        });
+      }
     }
     writeFileSync(b, JSON.stringify(out, null, 1));
     console.log(`wrote ${out.length} jobs to ${b}`);

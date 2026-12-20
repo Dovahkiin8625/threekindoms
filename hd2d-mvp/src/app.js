@@ -2179,7 +2179,8 @@ function equipEditPage(init, done) {
   };
   draw();
 }
-// 选图：武器 20 张、护甲 20 张（assets/ai/icon/equip/lib）。挑护甲的图就把类别一并改成护甲，反之亦然。
+// 选图：武器 9 张、护甲 9 张（assets/ai/icon/equip/lib，三档：祖玛 → 赤月圣战／法神／天尊 → 魔龙雷霆／烈焰／光芒）。
+// 每张下面写它的名字（ui.equip.lib_w01 …）。挑护甲的图就把类别一并改成护甲，反之亦然。
 function equipArtPage(o, back) {
   const tab = { now: o.kind === 'armor' ? 'armor' : 'weapon' };
   const draw = () => {
@@ -2195,8 +2196,8 @@ function equipArtPage(o, back) {
           if (armor) o.kind = 'armor'; else if (o.kind === 'armor') o.kind = 'sword';
           back();
         } },
-          h('img', { src: ceIcon(art), alt: String(i + 1), loading: 'lazy', decoding: 'async' }),
-          h('small', {}, t(armor ? 'ui.equip.art_armor_n' : 'ui.equip.art_weapon_n', { n: i + 1 })))))));
+          h('img', { src: ceIcon(art), alt: t(`ui.equip.lib_${art}`), loading: 'lazy', decoding: 'async' }),
+          h('small', {}, t(`ui.equip.lib_${art}`)))))));
   };
   draw();
 }
