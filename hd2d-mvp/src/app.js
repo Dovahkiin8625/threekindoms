@@ -1575,9 +1575,10 @@ function sysButtons() {
   const wrap = h('div', { class: 'sysbtns' },
     // 修改器 needs a game: on the title there is nothing to change (the record editor lives in 系统).
     g ? h('button', { class: 'btn sysmenu-btn', 'aria-haspopup': 'dialog', 'aria-label': t('ui.cheat'), title: t('ui.cheat'), onclick: () => openCheats() },
-      h('span', { class: 'ico', 'aria-hidden': 'true' }, '✎'), t('ui.cheat_button')) : null,
+      h('span', { class: 'ico', 'aria-hidden': 'true' }, '✎'), h('span', { class: 'lbl' }, t('ui.cheat_button'))) : null,
+    // .lbl: the word itself, so a phone's narrow corner can keep the two glyphs alone (src/phone.css).
     h('button', { class: 'btn sysmenu-btn', 'aria-haspopup': 'dialog', 'aria-label': t('title.system'), title: t('title.system'), onclick: openSettings },
-      h('span', { class: 'ico', 'aria-hidden': 'true' }, '⚙'), t('title.system_button'), h('kbd', { class: 'pad-only', 'data-glyph': 'start' })));
+      h('span', { class: 'ico', 'aria-hidden': 'true' }, '⚙'), h('span', { class: 'lbl' }, t('title.system_button')), h('kbd', { class: 'pad-only', 'data-glyph': 'start' })));
   return wrap;
 }
 // ---------- 修改器 (core/cheats.js) ----------
