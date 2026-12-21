@@ -28,6 +28,10 @@ export const WEAPONS = [
   { art: 'w11', name: '王者剑', look: 'a straight royal greatsword, a gold-cased blade inlaid with pale blue stone veins, a crown-like gold guard set with a blue oval gem, a fine curb chain hanging from the pommel' },
   { art: 'w12', name: '王者之刃', look: 'an enormous cleaver-like blade, dark red lacquered steel banded in gold filigree, a hooked notch cut into the back of the tip, a gold dragon-head guard with swept wings' },
   { art: 'w13', name: '王者之杖', look: 'a tall mage staff whose head is a golden rose in full bloom with a glowing red jewel at its heart, a slender dark shaft ending in a small gold spike' },
+  // 主宰／传奇／热血 (荣耀之后的高阶三档)
+  { art: 'w14', name: '主宰神剑', look: 'a slim knightly longsword, a pale blue-white polished blade with a faint crystal sheen, a heavy gold guard shaped like a winged dragon claw with a violet gem, a short gold pommel' },
+  { art: 'w15', name: '传奇战刃', look: 'a monstrous single-edged cleaver blade sweeping in a wide curve, a golden mirror-polished steel face engraved with a serpentine dragon, a golden dragon-jaw guard and a short gold-wrapped grip' },
+  { art: 'w16', name: '热血战刃', look: 'the same monstrous curved cleaver blade as the previous one, but its steel burning blood-red with molten gold veins, a dragon-jaw guard of ivory and gold, flame licking off its edge' },
 ];
 export const ARMORS = [
   // 祖玛 (战神盔甲 / 恶魔长袍 / 幽灵战衣)
@@ -47,6 +51,10 @@ export const ARMORS = [
   { art: 'a10', name: '王者战甲', look: 'a full royal gold plate armour with twin dragon-head pauldrons carrying tall gold spikes, a snarling gold mask helmet, red dragon motifs on the skirt plates and a long gold cape' },
   { art: 'a11', name: '王者魔甲', look: 'a mage armour of dark crimson and black, bat-wing spiked pauldrons, a violet-glowing ornament at the chest, gold trim on every edge and a layered skirt of red-and-black plates' },
   { art: 'a12', name: '王者道袍', look: 'a royal blue taoist robe with a tall silver-white winged collar, wide white cape panels over the shoulders, a blue gem clasp at the chest and gold hem bands over a white inner robe' },
+  // 主宰／传奇／热血 (荣耀之后的高阶三档)
+  { art: 'a13', name: '主宰神甲', look: 'a warrior plate armour of crimson and gold with a horned violet-crowned helm, a huge gold beast-head chest plate, white spectral light-wings sweeping out behind the shoulders, layered crimson skirt plates with gold sigils and long white under-robes' },
+  { art: 'a14', name: '传奇战甲', look: 'a full gold plate armour with a flame-crowned helm, a snarling gold demon mask breastplate, broad spiked gold pauldrons, a glowing core at the waist and huge wings of burning gold light behind the shoulders' },
+  { art: 'a15', name: '热血战甲', look: 'a pale silver-and-gold plate armour with a tall horned helm, a red-jewelled breastplate, sharp blade-like pauldrons, a crimson tabard over white robes and enormous iridescent rainbow-phoenix wings behind the shoulders' },
 ];
 const STYLE = `Look: a premium cinematic CG item render, the kind a modern AAA fantasy game puts on its equipment
 codex page — photoreal materials rendered in 3D, not a flat painting.
@@ -88,6 +96,8 @@ the reference.
 ${STYLE}`;
 }
 export const art = (kind, n) => (kind === 'armor' || kind === 'armors' ? ARMORS : WEAPONS)[n].art;
+const OUTDIR = process.env.EQUIP_OUT || 'E:/tmp/equip_lib5';
+const PREFIX = process.env.EQUIP_PREFIX || 'equip_lib5';
 if (process.argv[1] && process.argv[1].endsWith('equip_lib_prompts.mjs')) {
   const argv = process.argv.slice(2);
   const onlyAt = argv.indexOf('--only');
@@ -103,7 +113,7 @@ if (process.argv[1] && process.argv[1].endsWith('equip_lib_prompts.mjs')) {
         const it = list[i];
         if (only && !only.has(it.art)) continue;
         out.push({
-          name: it.art, prefix: `equip_lib5/${it.art}`, out: `E:/tmp/equip_lib5/${it.art}.png`,
+          name: it.art, prefix: `${PREFIX}/${it.art}`, out: `${OUTDIR}/${it.art}.png`,
           images: [`E:/tmp/mir_ref/prep/mir_${it.art}.png`],
           prompt: prompt(kind, i),
           negative: 'text, letters, watermark, frame, border, UI, human, hand, face, person, scenery, ground, plain flat cel shading, cartoon, low detail, extra objects, magenta item, pink glow',

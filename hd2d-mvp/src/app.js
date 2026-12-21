@@ -2179,8 +2179,8 @@ function equipEditPage(init, done) {
   };
   draw();
 }
-// 选图：武器 13 张、护甲 12 张（assets/ai/icon/equip/lib，四档：祖玛 → 赤月圣战／法神／天尊 → 魔龙开天／玄天／镇天、
-// 雷霆／凤天 → 火龙 → 王者）。每张下面写它的名字（ui.equip.lib_w01 …）。挑护甲的图就把类别一并改成护甲，反之亦然。
+// 选图：武器 16 张、护甲 15 张（assets/ai/icon/equip/lib，由低到高：祖玛 → 赤月圣战／法神／天尊 → 魔龙开天／玄天／镇天、
+// 雷霆／凤天 → 火龙 → 王者 → 主宰 → 传奇 → 热血）。每张下面写它的名字（ui.equip.lib_w01 …）。挑护甲的图就把类别一并改成护甲，反之亦然。
 function equipArtPage(o, back) {
   const tab = { now: o.kind === 'armor' ? 'armor' : 'weapon' };
   const draw = () => {

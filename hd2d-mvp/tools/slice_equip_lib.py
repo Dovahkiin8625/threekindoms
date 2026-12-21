@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cut the built-in pictures of custom equipment (tools/equip_lib_prompts.mjs, painted by ComfyUI from the 热血传奇
-reference shots) into assets/ai/icon/equip/lib/{w01..w13,a01..a12}.webp — 128×128, transparent, in the same hand as
+reference shots) into assets/ai/icon/equip/lib/{w01..w16,a01..a15}.webp — 128×128, transparent, in the same hand as
 the 32 original icons (slice_equip_icons.py): backdrop keyed off the colour the painter actually left, the largest piece
 kept, the long-hafted staffs cropped to the head so the head reads at shop size.
   python3 hd2d-mvp/tools/slice_equip_lib.py [--src DIR] [art ...]
@@ -21,7 +21,7 @@ SIZE, PAD = 128, 8
 HEAD = {'w02', 'w05', 'w13'}
 # 王者的玫瑰杖 head 朝左上，斜切那套（留右上）会把花朵切掉，所以它按高度留上段。
 TOPCROP = {'w13': 0.42}
-COUNTS = (('w', 13), ('a', 12))
+COUNTS = (('w', 16), ('a', 15))
 
 
 def piece(path):
@@ -104,7 +104,7 @@ def main():
         done += 1
     print(f'wrote {done} icons to {OUT}')
     # 拼一张联络表（本地看，不进仓库）
-    sheet = Image.new('RGBA', (6 * 136, 5 * 136), (10, 12, 14, 255))
+    sheet = Image.new('RGBA', (6 * 136, 6 * 136), (10, 12, 14, 255))
     for i, art in enumerate([f'{p}{n:02d}' for p, c in COUNTS for n in range(1, c + 1)]):
         f = OUT / f'{art}.webp'
         if not f.exists():

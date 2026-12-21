@@ -31,7 +31,7 @@ export async function loadManifest() {
 }
 
 // The painted icon of a piece of equipment (tools/gen_equip_icons_codex.sh): 0-23 weapons, 24-31 armour, as D.equipment.
-// 自定义装备（core/customequip.js）没有自己的编号图，穿的是内置图库里的一张（assets/ai/icon/equip/lib/w01…w13、a01…a12），
+// 自定义装备（core/customequip.js）没有自己的编号图，穿的是内置图库里的一张（assets/ai/icon/equip/lib/w01…w16、a01…a15），
 // 由页面在装好数据后按 art 登记进来（src/app.js）；没登记的一律按编号取图。
 const EQUIP_ICONS = new Map();
 export const registerEquipIcon = (id, src) => { if (src) EQUIP_ICONS.set(id, src); };

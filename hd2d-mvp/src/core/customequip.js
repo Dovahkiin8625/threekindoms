@@ -6,18 +6,21 @@
 export const CE_KEY = 'hd2d-custom-equipment';
 export const MAX_CE = 40;
 export const CE_KINDS = ['sword', 'blade', 'spear', 'armor'];
-// 内置图片：assets/ai/icon/equip/lib/w01–w13（武器）与 a01–a12（护甲），tools/equip_lib_prompts.mjs 出图、
-// slice_equip_lib.py 切图。2026-12-21 换成热血传奇的行头，四档由低到高：
+// 内置图片：assets/ai/icon/equip/lib/w01–w16（武器）与 a01–a15（护甲），tools/equip_lib_prompts.mjs 出图、
+// slice_equip_lib.py 切图。2026-12-21 换成热血传奇的行头，由低到高：
 //   祖玛   武器 裁决之杖／骨玉权杖／龙纹剑     衣服 战神盔甲／恶魔长袍／幽灵战衣
 //   赤月   武器 屠龙／噬魂法杖／逍遥扇         衣服 圣战宝甲／法神披风／天尊道袍
 //   魔龙   武器 开天／玄天／镇天               衣服 雷霆战甲／凤天魔甲
 //   火龙   武器 火龙之刃                       衣服 火龙战甲
 //   王者   武器 王者剑／王者之刃／王者之杖     衣服 王者战甲／王者魔甲／王者道袍
-export const CE_COUNT = { weapon: 13, armor: 12 };
+//   主宰   武器 主宰神剑                       衣服 主宰神甲
+//   传奇   武器 传奇战刃                       衣服 传奇战甲
+//   热血   武器 热血战刃                       衣服 热血战甲
+export const CE_COUNT = { weapon: 16, armor: 15 };
 export const CE_ALL_CITIES = -1; // 在售城池：-1 = 各地有武器店的城
 const NAME = /^[^<>&"`\\\u0000-\u001f\u007f]{1,24}$/u; // 同 core/custom.js：名字会进文本与双引号属性
-const ART = /^([wa])(0[1-9]|1[0-3])$/;
-// 存着的 art 必须落在这一类的张数里（a13 / w14 这类越界的当没填，回落到按序号挑）
+const ART = /^([wa])(0[1-9]|1[0-6])$/;
+// 存着的 art 必须落在这一类的张数里（a16 / w17 这类越界的当没填，回落到按序号挑）
 const artOk = (art, armor) => {
   const m = ART.exec(String(art ?? ''));
   if (!m || (m[1] === 'a') !== !!armor) return false;
@@ -25,7 +28,7 @@ const artOk = (art, armor) => {
 };
 const num = (v, lo, hi, d) => (Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 export const nameOk = (s) => NAME.test(String(s ?? '').trim());
-// 第 n 张（0 起）内置图：w01…w13 给武器，a01…a12 给护甲
+// 第 n 张（0 起）内置图：w01…w16 给武器，a01…a15 给护甲
 export const ceArt = (kind, n) => `${kind === 'armor' ? 'a' : 'w'}${String(n + 1).padStart(2, '0')}`;
 export const ceIcon = (art) => `assets/ai/icon/equip/lib/${art}.webp`;
 export const ceArtKind = (art) => (String(art).startsWith('a') ? 'armor' : 'weapon');
