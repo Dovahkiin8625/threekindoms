@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Cut the built-in pictures of custom equipment (tools/equip_lib_prompts.mjs, painted by ComfyUI from the 热血传奇
-reference shots) into assets/ai/icon/equip/lib/{w01..w06,a01..a06}.webp — 128×128, transparent, in the same hand as
-the 32 original icons (slice_equip_icons.py): magenta backdrop keyed out, the largest piece kept, the long-hafted staffs
-cropped to the head so the head reads at shop size.
+reference shots) into assets/ai/icon/equip/lib/{w01..w13,a01..a12}.webp — 128×128, transparent, in the same hand as
+the 32 original icons (slice_equip_icons.py): backdrop keyed off the colour the painter actually left, the largest piece
+kept, the long-hafted staffs cropped to the head so the head reads at shop size.
   python3 hd2d-mvp/tools/slice_equip_lib.py [--src DIR] [art ...]
 """
 import sys
@@ -17,8 +17,11 @@ MVP = Path(__file__).resolve().parent.parent
 OUT = MVP / 'assets/ai/icon/equip/lib'
 SIZE, PAD = 128, 8
 # 长柄的几件：整件照 45° 斜着放，缩到 128 就只剩一根线，按原版的做法留头部与上半截（tip 朝右上）。
-# 祖玛的裁决之杖 是粗铁棒、开天／镇天／玄天／龙纹剑 是宽刃，整件都看得清；骨玉权杖与噬魂法杖 是长杆，只留头。
-HEAD = {'w02', 'w05'}
+# 祖玛的裁决之杖 是粗铁棒、开天／镇天／玄天／龙纹剑 是宽刃，整件都看得清；骨玉权杖、噬魂法杖 与王者的玫瑰杖 是长杆，只留头。
+HEAD = {'w02', 'w05', 'w13'}
+# 王者的玫瑰杖 head 朝左上，斜切那套（留右上）会把花朵切掉，所以它按高度留上段。
+TOPCROP = {'w13': 0.42}
+COUNTS = (('w', 13), ('a', 12))
 
 
 def piece(path):
@@ -84,7 +87,7 @@ def main():
         i = args.index('--src')
         src = Path(args[i + 1])
         del args[i:i + 2]
-    arts = args or [f'{p}{n:02d}' for p, c in (('w', 6), ('a', 6)) for n in range(1, c + 1)]
+    arts = args or [f'{p}{n:02d}' for p, c in COUNTS for n in range(1, c + 1)]
     OUT.mkdir(parents=True, exist_ok=True)
     done = 0
     for art in arts:
@@ -93,14 +96,16 @@ def main():
             print(f'skip (missing): {f.name}')
             continue
         p = piece(f)
-        if art in HEAD:
+        if art in TOPCROP:
+            p = p[:max(1, int(p.shape[0] * TOPCROP[art]))]
+        elif art in HEAD:
             p = base.head(p)
         icon(p).save(OUT / f'{art}.webp', 'WEBP', lossless=True, quality=100, method=6)
         done += 1
     print(f'wrote {done} icons to {OUT}')
     # 拼一张联络表（本地看，不进仓库）
-    sheet = Image.new('RGBA', (6 * 136, 2 * 136), (10, 12, 14, 255))
-    for i, art in enumerate([f'{p}{n:02d}' for p, c in (('w', 6), ('a', 6)) for n in range(1, c + 1)]):
+    sheet = Image.new('RGBA', (6 * 136, 5 * 136), (10, 12, 14, 255))
+    for i, art in enumerate([f'{p}{n:02d}' for p, c in COUNTS for n in range(1, c + 1)]):
         f = OUT / f'{art}.webp'
         if not f.exists():
             continue
