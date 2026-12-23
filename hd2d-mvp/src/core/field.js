@@ -385,10 +385,13 @@ export class Field {
   hitChance(u, t) {
     const d = this.dist(u, t); if (d >= 6) return 0;
     const a = this.O(u.id), b = this.O(t.id), D = u.side === this.human || !this.human ? 10 : [5, 10, 20][this.g.level];
-    // 原版把和按字节读，带 $80 就归零；这一归零只在字节范围里发生（自建武将的 9999 智力不该被这一条打回 5%）
+    // 原版把和按字节读，带 $80 就归零；这一归零只在字节域里发生（站内武将的和从不超过 255）。
+    // 自建武将能填到 9999 智力，和一大就跑到字节域外，此时按原值算、只封顶 95——不然和 & 255 带 $80 的那一半数
+    // 会被这条打成 0，再夹到 5%（界面显示 6%），9999 智力的火计反而不如 80 智力。
     const sum = [15, 10, 5, 0, -5, -10][d] + Math.max(a.int - b.int, 0) + 2 * Math.max(a.level - b.level, 0) + D;
-    let s = byteOrRaw(sum);
-    if (s & 128) s = 0;
+    const byteDomain = sum < 256;
+    let s = byteDomain ? sum & 255 : sum;
+    if (byteDomain && (s & 128)) s = 0;
     return Math.min(95, Math.max(5, s));
   }
   lureChance(u, t) {

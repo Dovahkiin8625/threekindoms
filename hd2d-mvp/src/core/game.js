@@ -1000,7 +1000,9 @@ export function allianceOffer(g, cid, actor, target) {
   const r = rng(g), me = g.cities[cid].faction, a = g.officers[actor], tr = g.officers[g.factions[target].ruler];
   const sum = Math.max(a.int + a.virtue - tr.int, 0);
   let p = Math.floor(sum / 4) + Math.max(citiesOf(g, me).length - citiesOf(g, target).length, 0);
-  if (p & 128) p = 0;
+  // 原版按字节读，带 $80 就归零；站内武将和 < 256，自建武将（智力 9999）会越出字节域，那就不归零、只封顶 100。
+  if (p < 256 && (p & 128)) p = 0;
+  p = Math.min(100, p);
   if (roll100(r) >= p) return { ok: true, msg: t('rules.ally_refused', { house: factionName(g, target) }) };
   const c = g.cities[cid], thr = c.gold > c.rice ? 3 : c.gold === c.rice ? 5 : 7;
   return { ok: true, quote: 4 * (100 - p), kind: r(10) < thr ? 'gold' : 'rice', target, msg: t('rules.ally_willing', { house: factionName(g, target) }) };
